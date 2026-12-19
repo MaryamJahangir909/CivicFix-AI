@@ -7,3 +7,18 @@ data/raw/*
 data/processed/*
 models/*.pkl
 .ipynb_checkpoints/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local instance data
+instance/
+backend/instance/
+
+# Model files: keep .joblib models in Git
