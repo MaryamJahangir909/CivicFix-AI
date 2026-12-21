@@ -1,4 +1,5 @@
 """Staff sign-in checks. Case-level authorization belongs in the case service."""
+from sqlalchemy.orm import load_only
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from backend.models import User, db
@@ -21,12 +22,16 @@ def eligible(user):
     return False
 
 
+def identity_query():
+    return db.select(User).options(load_only(User.id, User.username, User.role, User.password_hash))
+
+
 def authenticate(username, password):
     if not isinstance(username, str) or not 1 <= len(username) <= 80:
         return None
     if not isinstance(password, str) or not 1 <= len(password) <= 256:
         return None
-    user = db.session.scalar(db.select(User).filter_by(username=username))
+    user = db.session.scalar(identity_query().filter_by(username=username))
     if not user or not user.password_hash.startswith("scrypt:32768:8:3$"):
         # Perform comparable work for unknown or legacy accounts.
         generate_password_hash(password, method="scrypt:32768:8:3")

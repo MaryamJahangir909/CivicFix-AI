@@ -2,7 +2,7 @@
 
 A local prototype for reporting civic issues, reviewing agency suggestions and tracking service requests. A citizen saves a reference number. A staff member decides where the request goes and records progress.
 
-**Use synthetic examples only.** Administrative pages and APIs currently have no access controls. Keep the server on localhost. This is a demonstration using historical NYC 311 assignments, with no connection to municipal dispatch.
+**Use synthetic examples only.** The workspace requires an enabled system administrator. See [local administrator setup](docs/staff-access.md). Keep the server on localhost. This is a demonstration using historical NYC 311 assignments, with no connection to municipal dispatch.
 
 ## Try the workflow
 
@@ -19,8 +19,8 @@ python -m flask --app backend.app:create_app run --host 127.0.0.1
 ```
 
 1. At [Citizen Services](http://127.0.0.1:5000/), enter **ENCAMPMENT** and save the reference. The model is bypassed for human review.
-2. At [Operations](http://127.0.0.1:5000/admin), assign a demonstration agency, set the status to **In progress**, then open **View History**.
-3. Return to Citizen Services and track the reference. Internal notes should remain private to the admin view. The admin view itself still needs authentication.
+2. With a provisioned PostgreSQL account, sign in at [Operations](http://127.0.0.1:5000/admin), assign a demonstration agency, set the status to **In progress**, then open **View History**.
+3. Return to Citizen Services and track the reference. Internal notes should remain private to the admin view.
 4. For a model example, use **HEAT/HOT WATER**, **NO HEAT**, **RESIDENTIAL BUILDING**, **BROOKLYN**. The regression test expects HPD. A recommendation leaves the case unassigned.
 
 Keep the server running in terminal one. In a second Bash terminal at the project root, run

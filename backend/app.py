@@ -2,7 +2,7 @@ import secrets
 from datetime import datetime, timezone
 
 from flask import Flask, request, jsonify, render_template
-from flask_cors import CORS
+from backend.routes.auth import install_auth
 from flask_migrate import Migrate
 
 from backend.config import INSTANCE_DIR, development_config
@@ -22,7 +22,7 @@ def create_app(overrides=None):
     if uri.startswith("sqlite:") and not app.testing:
         INSTANCE_DIR.mkdir(parents=True, exist_ok=True)
 
-    CORS(app)
+    install_auth(app)
     app.register_blueprint(admin_bp)
     db.init_app(app)
     Migrate(app, db)

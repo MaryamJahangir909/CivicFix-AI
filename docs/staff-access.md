@@ -1,6 +1,6 @@
 # Staff access foundation
 
-Phase 3A prepares identity checks. The existing administrative pages and APIs still allow anonymous requests. Keep this prototype on localhost.
+Phase 3B requires an enabled system administrator for /admin and the entire /api/admin blueprint. Citizen requests and tracking remain public. Keep this prototype on localhost.
 
 ## Identity and scope
 
@@ -21,4 +21,24 @@ The identity service hashes new passwords with Werkzeug scrypt. It returns no id
 
 Review the migration before applying it with the migration account. The downgrade drops both new tables and would lose any enrollments. The isolated rehearsal checks a populated upgrade and restore. The Phase 2 importer remains restricted to the original five tables.
 
-Before enabling staff login, provision an initial administrator through a local, password-prompting command. Give the runtime role only the required read access to identity fields. Protect existing admin routes and API endpoints together, recheck enrollment on each request, require CSRF protection for changes and test anonymous denial. Scope queries by verified assignments before admitting department users. Leave historical actor fields empty when the actor is unknown.
+### First administrator on local PostgreSQL
+
+With Flask stopped, confirm the Phase 3A revision is installed on civicfix_dev. Keep the runtime DATABASE_URL set to civicfix_app and a persistent random SECRET_KEY in a private, ignored .env. The bootstrap command targets only the local PostgreSQL instance on 127.0.0.1 port 5432. SQLite supports public demos and automated tests. Administrator provisioning targets PostgreSQL.
+
+From the repository root with the virtual environment active, run
+
+```bash
+python -m scripts.bootstrap_admin
+```
+
+Use a new application username and password. The separate migrator password authorizes the database changes. In one transaction the command creates the first enabled administrator, grants civicfix_app read access to the four user fields needed for login and both access tables, and refuses repeat provisioning. No web registration route exists. Protect dumps containing password hashes.
+
+```bash
+python -m flask --app backend.app:create_app --env-file .env run --host 127.0.0.1
+```
+
+Open /admin and verify the redirect to /login. Sign in, then sign out. Signed-out API calls should return 401. Login, logout and admin writes require a CSRF token. New assignment and status records carry the authenticated actor ID. No department account may access this global dashboard.
+
+### Limits
+
+Signed cookies expire after 30 minutes. Sign-out clears the browser cookie. A copied cookie could still work until expiry unless enrollment is disabled. The local throttle allows ten attempts per minute across the process. Add shared rate limits and server-side revocation before a pilot. Use HTTPS and set CIVICFIX_HTTPS=1 behind a TLS endpoint. The UI expects same-origin requests. Department filtering, full audit reporting and independent review remain pending.

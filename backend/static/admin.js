@@ -223,6 +223,7 @@ async function assignAgency(complaintId) {
             {
                 method: "PATCH",
                 headers: {
+                    "X-CSRF-Token": document.querySelector('input[name="csrf"]').value,
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
@@ -254,6 +255,7 @@ async function updateComplaintStatus(complaintId, newStatus) {
             {
                 method: "PATCH",
                 headers: {
+                    "X-CSRF-Token": document.querySelector('input[name="csrf"]').value,
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({

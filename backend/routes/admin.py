@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request
+from flask import g, Blueprint, jsonify, request
 
 from backend.models import db, Complaint, Prediction, Assignment, StatusHistory
 
@@ -57,6 +57,7 @@ def assign_complaint(complaint_id):
 
     try:
         assignment = Assignment(
+            assigned_by=g.admin.id,
             complaint_id=complaint.id,
             agency=agency
         )
@@ -110,6 +111,7 @@ def update_complaint_status(complaint_id):
         complaint.status = new_status
 
         history = StatusHistory(
+            changed_by=g.admin.id,
             complaint_id=complaint.id,
             old_status=old_status,
             new_status=new_status,

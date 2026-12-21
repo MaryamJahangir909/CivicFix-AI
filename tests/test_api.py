@@ -128,6 +128,7 @@ def test_testing_requires_explicit_database(monkeypatch):
 
 
 def test_review_lifecycle(client):
+    login_admin(client)
     assert client.get("/api/admin/dashboard").json["total_complaints"] == 0
     submitted = client.post("/api/complaints", json={
         "complaint_type": " encampment ",
@@ -154,6 +155,11 @@ def test_review_lifecycle(client):
     change, = history["status_history"]
     assert (change["old_status"], change["new_status"]) == ("submitted", "in_progress")
     assert change["note"] == "Internal note"
+    from backend.models import Assignment, StatusHistory
+    with client.session_transaction() as signed_in:
+        actor = signed_in["uid"]
+    assert Assignment.query.one().assigned_by == actor
+    assert StatusHistory.query.one().changed_by == actor
     public = client.get(track)
     assert public.json["status"] == "in_progress"
     assert b"Internal note" not in public.data
@@ -164,6 +170,7 @@ def test_review_lifecycle(client):
 
 
 def test_prediction_failure_does_not_leave_partial_record(client, monkeypatch):
+    login_admin(client)
     def unavailable(data):
         raise RuntimeError("unavailable")
 
@@ -174,6 +181,7 @@ def test_prediction_failure_does_not_leave_partial_record(client, monkeypatch):
 
 
 def test_invalid_prediction_rolls_back_flushed_complaint(client, monkeypatch):
+    login_admin(client)
     monkeypatch.setattr("backend.app.predict_agency", lambda data: {})
     response = client.post("/api/complaints", json={"complaint_type": "HEAT/HOT WATER"})
     assert response.status_code == 500
@@ -181,6 +189,7 @@ def test_invalid_prediction_rolls_back_flushed_complaint(client, monkeypatch):
 
 
 def test_recommendation_is_not_assignment(client):
+    login_admin(client)
     response = client.post("/api/complaints", json={
         "complaint_type": "HEAT/HOT WATER",
         "descriptor": "NO HEAT",
@@ -235,3 +244,78 @@ def test_staff_identity(client):
         assert not eligible(user)
         with pytest.raises(ValueError):
             set_password(user, "short")
+
+
+def csrf(client):
+    with client.session_transaction() as state:
+        return state["csrf"]
+
+
+def login_admin(client):
+    from backend.models import User, StaffAccess
+    from backend.services.identity import set_password
+
+    password = "temporary administrator fixture"
+    with client.application.app_context():
+        user = User(username="admin", email="admin@example.invalid", role="system_admin")
+        set_password(user, password)
+        db.session.add(StaffAccess(user=user, enabled=True))
+        db.session.commit()
+    assert client.get("/login").status_code == 200
+    initial = csrf(client)
+    response = client.post("/login", data={
+        "csrf": initial, "username": "admin", "password": password
+    })
+    assert response.status_code == 303
+    assert csrf(client) != initial
+    client.environ_base["HTTP_X_CSRF_TOKEN"] = csrf(client)
+
+
+def test_workspace_requires_login(client):
+    assert client.get("/admin").location == "/login"
+    for path in ("dashboard", "complaints", "complaints/1/history"):
+        assert client.get("/api/admin/" + path).status_code == 401
+    for action in ("assign", "status"):
+        assert client.patch("/api/admin/complaints/1/" + action).status_code == 401
+    assert client.post("/login").status_code == 403
+    assert client.get("/login").status_code == 200
+    assert client.post("/login", data={
+        "csrf": csrf(client), "username": "unknown", "password": "wrong"
+    }).status_code == 401
+
+
+def test_admin_csrf_and_signout(client):
+    login_admin(client)
+    page = client.get("/admin")
+    assert page.status_code == 200
+    assert page.cache_control.no_store
+    token = client.environ_base.pop("HTTP_X_CSRF_TOKEN")
+    assert client.patch("/api/admin/complaints/1/status").status_code == 403
+    assert client.post("/logout").status_code == 403
+    assert client.post("/logout", data={"csrf": token}).status_code == 303
+    assert client.get("/api/admin/dashboard").status_code == 401
+
+
+def test_disabled_access_revokes_session(client):
+    from backend.models import StaffAccess
+    login_admin(client)
+    with client.application.app_context():
+        StaffAccess.query.one().enabled = False
+        db.session.commit()
+    assert client.get("/api/admin/dashboard").status_code == 401
+
+
+def test_department_user_cannot_open_global_dashboard(client):
+    from backend.models import Department, StaffAccess, User
+    from backend.services.identity import set_password
+    with client.application.app_context():
+        user = User(username="lead", email="lead@example.invalid", role="department_admin")
+        set_password(user, "temporary test password")
+        db.session.add(StaffAccess(user=user, enabled=True,
+                                   department=Department(code="OPS", name="Operations")))
+        db.session.commit()
+    client.get("/login")
+    assert client.post("/login", data={
+        "csrf": csrf(client), "username": "lead", "password": "temporary test password"
+    }).status_code == 401
+    assert client.get("/admin").location == "/login"

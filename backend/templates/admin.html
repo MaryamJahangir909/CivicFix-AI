@@ -22,7 +22,11 @@
         </a>
 
         <div class="d-flex align-items-center gap-3">
-            <span class="admin-role">ADMINISTRATION</span>
+            <span class="admin-role">{{ g.admin.username }}</span>
+            <form method="post" action="/logout">
+                <input type="hidden" name="csrf" value="{{ session.csrf }}">
+                <button class="btn btn-outline-dark btn-sm" type="submit">Sign out</button>
+            </form>
 
             <a href="/" class="btn citizen-link">
                 Citizen Portal
