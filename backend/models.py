@@ -22,6 +22,7 @@ class User(db.Model):
 
 class Complaint(db.Model):
     __tablename__ = "complaints"
+    __table_args__ = (db.Index("ix_complaints_timeline", "status", "created_at"),)
 
     id = db.Column(db.Integer, primary_key=True)
     reference_number = db.Column(db.String(30), unique=True, nullable=False)
@@ -63,6 +64,7 @@ class Prediction(db.Model):
 
 class Assignment(db.Model):
     __tablename__ = "assignments"
+    __table_args__ = (db.Index("ix_assignments_timeline", "complaint_id", "assigned_at", "id"),)
 
     id = db.Column(db.Integer, primary_key=True)
     complaint_id = db.Column(
@@ -81,6 +83,7 @@ class Assignment(db.Model):
 
 class StatusHistory(db.Model):
     __tablename__ = "status_history"
+    __table_args__ = (db.Index("ix_status_history_timeline", "complaint_id", "changed_at", "id"),)
 
     id = db.Column(db.Integer, primary_key=True)
     complaint_id = db.Column(

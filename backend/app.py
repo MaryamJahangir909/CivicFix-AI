@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
+from flask_migrate import Migrate
 
 from backend.config import INSTANCE_DIR, development_config
 from backend.models import db, Complaint, Prediction
@@ -24,6 +25,7 @@ def create_app(overrides=None):
     CORS(app)
     app.register_blueprint(admin_bp)
     db.init_app(app)
+    Migrate(app, db)
 
     # Preserve local SQLite startup. Managed databases require migrations.
     if uri.startswith("sqlite:"):
