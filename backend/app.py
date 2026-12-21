@@ -4,23 +4,31 @@ from datetime import datetime, timezone
 from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
 
-from backend.config import Config
+from backend.config import INSTANCE_DIR, development_config
 from backend.models import db, Complaint, Prediction
 from backend.predictor import predict_agency
 from backend.routes.admin import admin_bp
 
 
-
-def create_app():
+def create_app(overrides=None):
     app = Flask(__name__)
-    app.config.from_object(Config)
+    app.config.from_mapping(development_config())
+    app.config.update(overrides or {})
+
+    uri = app.config["SQLALCHEMY_DATABASE_URI"]
+    if app.testing and not (overrides or {}).get("SQLALCHEMY_DATABASE_URI"):
+        raise ValueError("Tests must specify a separate database URI")
+    if uri.startswith("sqlite:") and not app.testing:
+        INSTANCE_DIR.mkdir(parents=True, exist_ok=True)
 
     CORS(app)
     app.register_blueprint(admin_bp)
     db.init_app(app)
 
-    with app.app_context():
-        db.create_all()
+    # Preserve local SQLite startup. Managed databases require migrations.
+    if uri.startswith("sqlite:"):
+        with app.app_context():
+            db.create_all()
 
     @app.route("/", methods=["GET"])
     def home():
@@ -136,8 +144,14 @@ def create_app():
     return app
 
 
-app = create_app()
+def __getattr__(name):
+    # Preserve backend.app:app for WSGI without opening SQLite on factory import.
+    if name == "app":
+        global app
+        app = create_app()
+        return app
+    raise AttributeError(name)
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    create_app().run()
