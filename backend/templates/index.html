@@ -66,7 +66,7 @@
                     <div class="row g-3">
 
                         <div class="col-md-6">
-                            <label class="form-label">
+                            <label class="form-label" for="complaint_type">
                                 Complaint Type <span>*</span>
                             </label>
                             <input type="text"
@@ -77,7 +77,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label">Descriptor</label>
+                            <label class="form-label" for="descriptor">Descriptor</label>
                             <input type="text"
                                 class="form-control"
                                 id="descriptor"
@@ -85,7 +85,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label">Location Type</label>
+                            <label class="form-label" for="location_type">Location Type</label>
                             <input type="text"
                                 class="form-control"
                                 id="location_type"
@@ -93,7 +93,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label">Borough</label>
+                            <label class="form-label" for="borough">Borough</label>
                             <input type="text"
                                 class="form-control"
                                 id="borough"
@@ -101,7 +101,7 @@
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label">
+                            <label class="form-label" for="description">
                                 Additional Details
                             </label>
                             <textarea
@@ -126,7 +126,7 @@
 
                 </form>
 
-                <div id="result" class="mt-4"></div>
+                <div id="result" role="status" class="mt-4"></div>
 
             </section>
         </div>
@@ -157,7 +157,7 @@
                     </div>
                 </div>
 
-                <label class="form-label">
+                <label class="form-label" for="referenceInput">
                     Complaint Reference Number
                 </label>
 
@@ -174,7 +174,7 @@
                     <span>→</span>
                 </button>
 
-                <div id="trackingResult" class="mt-4"></div>
+                <div id="trackingResult" role="status" class="mt-4"></div>
 
                 <div class="tracking-help mt-4">
                     <strong>Where can I find my reference number?</strong>
