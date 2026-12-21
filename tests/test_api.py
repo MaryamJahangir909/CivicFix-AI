@@ -195,3 +195,43 @@ def test_recommendation_is_not_assignment(client):
     assert client.patch(path + "/assign", json={"agency": "OTHER"}).status_code == 200
     assert client.get(path + "/history").json["assignments"][0]["agency"] == "OTHER"
     assert client.get("/api/admin/dashboard").json["complaints_by_predicted_agency"] == {"HPD": 1}
+
+
+def test_staff_identity(client):
+    from backend.models import Department, StaffAccess, User
+    from backend.services.identity import authenticate, eligible, set_password
+
+    with client.application.app_context():
+        password = "temporary fixture password"
+        user = User(username="operator", email="staff@example.invalid", role="staff")
+        set_password(user, password)
+        assert password not in user.password_hash
+        db.session.add(user)
+        db.session.commit()
+        assert not eligible(user)
+        access = StaffAccess(user=user)
+        db.session.add(access)
+        db.session.commit()
+        assert not access.enabled
+        access.enabled = True
+        assert not eligible(user)
+        access.department = Department(code="OPS", name="Operations")
+        db.session.commit()
+        assert authenticate("operator", password) is user
+        assert authenticate("operator", "incorrect") is None
+        assert authenticate("unknown", password) is None
+        access.department.active = False
+        assert authenticate("operator", password) is None
+        access.department.active = True
+        user.role = "department_admin"
+        assert eligible(user)
+        for role in ("citizen", "unknown", "system_admin"):
+            user.role = role
+            assert not eligible(user)
+        access.department = None
+        db.session.commit()
+        assert authenticate("operator", password) is user
+        access.enabled = False
+        assert not eligible(user)
+        with pytest.raises(ValueError):
+            set_password(user, "short")
