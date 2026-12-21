@@ -3,10 +3,25 @@ const complaintForm = document.getElementById("complaintForm");
 const resultBox = document.getElementById("result");
 const trackingResult = document.getElementById("trackingResult");
 
+function showMessage(target, style, title, lines = []) {
+    const box = document.createElement("div");
+    box.className = "alert alert-" + style;
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+    box.append(heading);
+    for (const text of lines) {
+        const line = document.createElement("p");
+        line.textContent = text;
+        box.append(line);
+    }
+    target.replaceChildren(box);
+}
+
 complaintForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
     const submitButton = complaintForm.querySelector("button[type='submit']");
+    const originalLabel = submitButton.textContent.trim();
     submitButton.disabled = true;
     submitButton.textContent = "Submitting...";
 
@@ -35,43 +50,30 @@ complaintForm.addEventListener("submit", async function (event) {
 
         const prediction = data.prediction;
 
-        resultBox.innerHTML = `
-            <div class="alert alert-success">
-                <h5>Complaint submitted successfully!</h5>
-                <p><strong>Reference:</strong> ${data.reference_number}</p>
-                <p><strong>Status:</strong> ${data.status}</p>
-                <p><strong>AI recommendation:</strong>
-                    ${prediction.recommended_agency || "Pending human review"}
-                </p>
-                <p>${prediction.message}</p>
-                <p class="mb-0">Save your reference number to track your complaint.</p>
-            </div>
-        `;
-
+        showMessage(resultBox, "success", "Complaint submitted successfully!", [
+            "Reference: " + data.reference_number,
+            "Status: " + data.status,
+            "AI recommendation: " + (prediction.recommended_agency || "Pending human review"),
+            prediction.message,
+            "Save your reference number to track your complaint."
+        ]);
         complaintForm.reset();
-
     } catch (error) {
-        resultBox.innerHTML = `
-            <div class="alert alert-danger">${error.message}</div>
-        `;
+        showMessage(resultBox, "danger", error.message);
     } finally {
         submitButton.disabled = false;
-        submitButton.textContent = "Submit Complaint";
+        submitButton.textContent = originalLabel;
     }
 });
-
 
 document.getElementById("trackButton").addEventListener("click", async function () {
     const reference = document.getElementById("referenceInput").value.trim();
 
     if (!reference) {
-        trackingResult.innerHTML =
-            '<div class="alert alert-warning">Enter a reference number.</div>';
+        showMessage(trackingResult, "warning", "Enter a reference number.");
         return;
     }
-
-    trackingResult.innerHTML = "Checking complaint...";
-
+    trackingResult.textContent = "Checking complaint...";
     try {
         const response = await fetch(
             `/api/complaints/track/${encodeURIComponent(reference)}`
@@ -83,21 +85,13 @@ document.getElementById("trackButton").addEventListener("click", async function 
             throw new Error(data.error || "Complaint not found.");
         }
 
-        trackingResult.innerHTML = `
-            <div class="alert alert-info">
-                <h6>Complaint Details</h6>
-                <p><strong>Reference:</strong> ${data.reference_number}</p>
-                <p><strong>Type:</strong> ${data.complaint_type}</p>
-                <p><strong>Status:</strong> ${data.status}</p>
-                <p><strong>Recommended Agency:</strong>
-                    ${data.prediction?.recommended_agency || "Human review required"}
-                </p>
-            </div>
-        `;
-
+        showMessage(trackingResult, "info", "Complaint details", [
+            "Reference: " + data.reference_number,
+            "Type: " + data.complaint_type,
+            "Status: " + data.status,
+            "Recommended agency: " + (data.prediction?.recommended_agency || "Human review required")
+        ]);
     } catch (error) {
-        trackingResult.innerHTML = `
-            <div class="alert alert-danger">${error.message}</div>
-        `;
+        showMessage(trackingResult, "danger", error.message);
     }
 });
