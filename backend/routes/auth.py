@@ -38,15 +38,18 @@ def install_auth(app):
     @app.before_request
     def protect_workspace():
         api = request.blueprint == "admin"
-        if not api and request.endpoint != "admin_dashboard":
+        team = request.blueprint == "team"
+        if not api and not team and request.endpoint != "admin_dashboard":
             return
         uid = session.get("uid")
         user = db.session.scalar(identity_query().where(User.id == uid)) if uid else None
-        if not user or user.role != "system_admin" or not eligible(user):
+        if not eligible(user):
             session.clear()
             if api:
                 return jsonify(error="Administrator sign-in required."), 401
             return redirect("/login")
+        if not team and user.role != "system_admin":
+            return jsonify(error="System administrator required."), 403
         if request.method not in ("GET", "HEAD", "OPTIONS") and not valid_token():
             return jsonify(error="Invalid request token. Reload the dashboard."), 403
         g.admin = user
@@ -56,7 +59,7 @@ def install_auth(app):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
-        if request.endpoint == "admin_dashboard" or request.blueprint in ("admin", "auth"):
+        if request.endpoint == "admin_dashboard" or request.blueprint in ("admin", "auth", "team"):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -72,12 +75,14 @@ def login():
     if not allow_attempt():
         return render_template("login.html", error="Try again in a minute."), 429
     user = authenticate(request.form.get("username"), request.form.get("password"))
-    if not user or user.role != "system_admin":
+    team_login = request.form.get("workspace") == "team"
+    roles = {"staff", "department_admin"} if team_login else {"system_admin"}
+    if not user or user.role not in roles:
         return render_template("login.html", error="Sign-in failed. Check your details and access."), 401
     session.clear()
     session.permanent = True
     session.update(uid=user.id, csrf=secrets.token_urlsafe(32))
-    return redirect("/admin", 303)
+    return redirect("/team" if team_login else "/admin", 303)
 
 
 @auth.post("/logout")

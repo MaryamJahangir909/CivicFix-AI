@@ -65,7 +65,7 @@ import psycopg
 from psycopg import sql
 
 with psycopg.connect(dbname="civicfix_dev") as src, psycopg.connect(dbname="civicfix_restore") as dst:
-    for table in ("users", "complaints", "assignments", "predictions", "status_history", "departments", "staff_access", "alembic_version"):
+    for table in ("users", "complaints", "assignments", "predictions", "status_history", "departments", "staff_access", "assignment_scope", "alembic_version"):
         query = sql.SQL("SELECT * FROM {} ORDER BY 1").format(sql.Identifier(table))
         if src.execute(query).fetchall() != dst.execute(query).fetchall():
             raise RuntimeError(f"PostgreSQL restore mismatch in {table}")

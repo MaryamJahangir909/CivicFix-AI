@@ -9,6 +9,7 @@ from backend.config import INSTANCE_DIR, development_config
 from backend.models import db, Complaint, Prediction
 from backend.predictor import predict_agency
 from backend.routes.admin import admin_bp
+from backend.routes.team import team
 
 
 def create_app(overrides=None):
@@ -24,6 +25,7 @@ def create_app(overrides=None):
 
     install_auth(app)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(team)
     db.init_app(app)
     Migrate(app, db)
 

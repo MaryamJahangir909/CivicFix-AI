@@ -1,8 +1,8 @@
 """Staff sign-in checks. Case-level authorization belongs in the case service."""
-from sqlalchemy.orm import load_only
+from sqlalchemy.orm import joinedload, load_only
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from backend.models import User, db
+from backend.models import StaffAccess, User, db
 
 
 def set_password(user, password):
@@ -23,7 +23,10 @@ def eligible(user):
 
 
 def identity_query():
-    return db.select(User).options(load_only(User.id, User.username, User.role, User.password_hash))
+    return db.select(User).execution_options(populate_existing=True).options(
+        load_only(User.id, User.username, User.role, User.password_hash),
+        joinedload(User.staff_access).joinedload(StaffAccess.department),
+    )
 
 
 def authenticate(username, password):

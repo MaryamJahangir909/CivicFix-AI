@@ -123,3 +123,11 @@ class StaffAccess(db.Model):
 
     user = db.relationship("User", backref=db.backref("staff_access", uselist=False))
     department = db.relationship("Department")
+
+
+class AssignmentScope(db.Model):
+    """Only explicitly routed assignments confer access to a team."""
+    __tablename__ = "assignment_scope"
+    assignment_id = db.Column(db.Integer, db.ForeignKey("assignments.id"), primary_key=True)
+    department_id = db.Column(db.Integer, db.ForeignKey("departments.id"), nullable=False, index=True)
+    staff_id = db.Column(db.Integer, db.ForeignKey("staff_access.user_id"), index=True)

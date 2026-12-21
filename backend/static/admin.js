@@ -210,7 +210,7 @@ row.appendChild(actionCell);
 // Manually assign an agency
 async function assignAgency(complaintId) {
     const agency = prompt(
-        "Enter agency code (HPD, NYPD, DEP, DSNY, DOT, etc.):"
+        "Enter an agency code. This removes team access. Use Departments to route to local staff."
     );
 
     if (!agency || !agency.trim()) {

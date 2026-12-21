@@ -1,5 +1,6 @@
 from flask import g, Blueprint, jsonify, request
 
+from backend.services.cases import STATUSES, lock_case, record_assignment, record_status
 from backend.models import db, Complaint, Prediction, Assignment, StatusHistory
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
@@ -48,7 +49,7 @@ def assign_complaint(complaint_id):
     if not isinstance(agency, str) or not agency.strip():
         return jsonify({"error": "Agency is required."}), 400
 
-    complaint = db.session.get(Complaint, complaint_id)
+    complaint = lock_case(complaint_id)
 
     if complaint is None:
         return jsonify({"error": "Complaint not found."}), 404
@@ -56,13 +57,7 @@ def assign_complaint(complaint_id):
     agency = agency.strip().upper()
 
     try:
-        assignment = Assignment(
-            assigned_by=g.admin.id,
-            complaint_id=complaint.id,
-            agency=agency
-        )
-
-        db.session.add(assignment)
+        record_assignment(complaint, g.admin, agency)
         db.session.commit()
 
         return jsonify({
@@ -84,23 +79,15 @@ def update_complaint_status(complaint_id):
 
     new_status = data.get("status")
 
-    allowed_statuses = {
-        "submitted",
-        "under_review",
-        "in_progress",
-        "resolved",
-        "rejected"
-    }
-
     if not isinstance(new_status, str):
         return jsonify({"error": "Status must be a string."}), 400
 
     new_status = new_status.strip().lower()
 
-    if new_status not in allowed_statuses:
+    if new_status not in STATUSES:
         return jsonify({"error": "Invalid status."}), 400
 
-    complaint = db.session.get(Complaint, complaint_id)
+    complaint = lock_case(complaint_id)
 
     if complaint is None:
         return jsonify({"error": "Complaint not found."}), 404
@@ -108,17 +95,7 @@ def update_complaint_status(complaint_id):
     old_status = complaint.status
 
     try:
-        complaint.status = new_status
-
-        history = StatusHistory(
-            changed_by=g.admin.id,
-            complaint_id=complaint.id,
-            old_status=old_status,
-            new_status=new_status,
-            note=data.get("note")
-        )
-
-        db.session.add(history)
+        record_status(complaint, g.admin, new_status, data.get("note"))
         db.session.commit()
 
         return jsonify({

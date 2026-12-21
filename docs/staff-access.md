@@ -8,7 +8,7 @@ PostgreSQL roles control connections to the database. A staff account is a separ
 
 Revision d93c2ea67f10 adds two tables. A department has a unique code, name and active flag. A user can have one staff_access row, disabled by default. No existing user is enrolled by the migration. Existing agency strings and historical decisions are preserved.
 
-| User role | Required for staff sign-in | Planned access |
+| User role | Required for staff sign-in | Access |
 | --- | --- | --- |
 | system_admin | Enabled enrollment with no department | All departments |
 | department_admin | Enabled enrollment with an active department | Own department |
@@ -41,4 +41,23 @@ Open /admin and verify the redirect to /login. Sign in, then sign out. Signed-ou
 
 ### Limits
 
-Signed cookies expire after 30 minutes. Sign-out clears the browser cookie. A copied cookie could still work until expiry unless enrollment is disabled. The local throttle allows ten attempts per minute across the process. Add shared rate limits and server-side revocation before a pilot. Use HTTPS and set CIVICFIX_HTTPS=1 behind a TLS endpoint. The UI expects same-origin requests. Department filtering, full audit reporting and independent review remain pending.
+Signed cookies expire after 30 minutes. Sign-out clears the browser cookie. A copied cookie could still work until expiry unless enrollment is disabled. The local throttle allows ten attempts per minute across the process. Add shared rate limits and server-side revocation before a pilot. Use HTTPS and set CIVICFIX_HTTPS=1 behind a TLS endpoint. The UI expects same-origin requests. Full audit reporting and independent review remain pending.
+
+## Phase 3C department queues
+
+The migration from d93c2ea67f10 to c841cf530ad2 creates one table, assignment_scope. It links an assignment event to a department and optionally a staff member. The latest assignment ID determines current access. The earlier free-text Assign action records an agency only and clears any previous team access. Predictions and historical agency names never enroll a team. No old records are backfilled.
+
+Keep Flask stopped during rollout. Verify a current backup before upgrading with the migration owner. Apply scripts/team_permissions.sql as civicfix_migrator on civicfix_dev after the upgrade. The script grants department creation and access to explicit routing events, without granting changes to user credentials or enrollments. Keep the normal application connection on civicfix_app.
+
+1. As system administrator, open Departments and create a local department, for example OPS. Route a synthetic case to it from this page.
+2. Provision each local account interactively with the migration owner. Each requires its own username, email and application password.
+
+```bash
+python -m scripts.bootstrap_admin --role department_admin --department OPS
+python -m scripts.bootstrap_admin --role staff --department OPS
+```
+
+3. Choose Department and staff at sign-in. The lead can delegate to enabled staff in OPS. A staff member sees only individually assigned cases. Both can record status changes in their scope. System administration remains separate.
+4. Transfer the same synthetic case to another department and confirm that the earlier team loses access. Disabling an enrollment or department also removes access on the next request.
+
+The current demo supports creation and routing. Membership provisioning remains a local operator task. In-browser suspension, scoped history, pagination and a full audit of account administration remain future work. Dropping the scope table would lose the routing links.

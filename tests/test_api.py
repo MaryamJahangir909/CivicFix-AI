@@ -319,3 +319,71 @@ def test_department_user_cannot_open_global_dashboard(client):
         "csrf": csrf(client), "username": "lead", "password": "temporary test password"
     }).status_code == 401
     assert client.get("/admin").location == "/login"
+
+
+def test_department_routing_and_revocation(client):
+    from backend.models import Department, StaffAccess, User
+    from backend.services.identity import set_password
+
+    login_admin(client)
+    assert client.get("/team").status_code == 200
+    for code in ("OPS", "ROAD"):
+        assert client.post("/team/departments", data={"name": code, "code": code}).status_code == 303
+    assert client.post("/team/departments", data={"name":"Copy", "code":"ops"}).status_code == 409
+    with client.application.app_context():
+        ops = Department.query.filter_by(code="OPS").one()
+        road = Department.query.filter_by(code="ROAD").one()
+        ids = {}
+        for name, role, department in [
+            ("lead", "department_admin", ops), ("worker", "staff", ops),
+            ("other", "staff", road), ("peer", "staff", ops)
+        ]:
+            user = User(username=name, email=name+"@example.invalid", role=role)
+            set_password(user, "temporary team password")
+            db.session.add(StaffAccess(user=user, enabled=True, department=department))
+            db.session.flush()
+            ids[name] = user.id
+        ops_id, road_id = ops.id, road.id
+        db.session.commit()
+
+    def sign_in(name):
+        browser = client.application.test_client()
+        browser.get("/login")
+        result = browser.post("/login", data={
+            "username": name, "password": "temporary team password",
+            "workspace": "team", "csrf": csrf(browser)
+        })
+        assert result.location == "/team"
+        browser.environ_base["HTTP_X_CSRF_TOKEN"] = csrf(browser)
+        return browser
+
+    lead, worker, peer = map(sign_in, ("lead", "worker", "peer"))
+    assert lead.get("/api/admin/dashboard").status_code == 403
+    assert worker.get("/admin").status_code == 403
+    assert lead.post("/team/departments", data={"code":"AB", "name":"Other"}).status_code == 403
+    record = client.post("/api/complaints", json={"complaint_type":"ENCAMPMENT"}).json
+    ref = record["reference_number"].encode()
+    cid = record["complaint_id"]
+    path = f"/team/cases/{cid}"
+    status = {"action":"status", "status":"in_progress"}
+    assert client.patch(f"/api/admin/complaints/{cid}/assign", json={"agency":"OPS"}).status_code == 200
+    assert ref not in lead.get("/team").data
+    assert lead.post(path, data=status).status_code == 404
+    assert client.post(path, data={"action":"route", "department":ops_id}).status_code == 303
+    assert ref in lead.get("/team").data
+    assert ref not in worker.get("/team").data
+    assert lead.post(path, data={"action":"delegate", "member":ids["other"]}).status_code == 400
+    assert lead.post(path, data={"action":"delegate", "member":ids["worker"]}).status_code == 303
+    assert ref in worker.get("/team").data
+    assert worker.post(path, data={"action":"delegate", "member":ids["peer"]}).status_code == 403
+    assert peer.post(path, data=status).status_code == 404
+    assert worker.post(path, data=status).status_code == 303
+    assert client.get("/api/complaints/track/"+ref.decode()).json["status"] == "in_progress"
+    assert client.post(path, data={"action":"route", "department":road_id}).status_code == 303
+    for browser in (lead, worker):
+        assert ref not in browser.get("/team").data
+        assert browser.post(path, data=status).status_code == 404
+    with client.application.app_context():
+        db.session.get(Department, ops_id).active = False
+        db.session.commit()
+    assert worker.get("/team").location == "/login"
