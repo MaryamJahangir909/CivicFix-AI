@@ -40,3 +40,7 @@ The dashboard counts recommendations, including those later overridden. Human re
 The live pipeline uses four structured fields. Additional details are stored separately and never sent to the classifier. The monthly sampling cap and NYC-specific labels limit transfer to other places. No Pakistani deployment or validated accuracy is claimed.
 
 See the [architecture and migration plan](docs/migration.md) for the API inventory, schema, evidence, risks and next steps.
+
+## PostgreSQL rehearsal
+
+The [Phase 2 rehearsal guide](docs/postgresql.md) covers the isolated SQLite backup, PostgreSQL migration, restore drill and API checks. SQLite remains the default for the local demo. The rehearsal creates its own temporary databases and never needs a copy of your records.

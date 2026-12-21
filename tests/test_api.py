@@ -1,14 +1,54 @@
+import os
+from uuid import uuid4
+
 import pytest
+from flask_migrate import upgrade
+from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
+from sqlalchemy.schema import CreateSchema, DropSchema
+
+from backend.models import db
 
 from backend.app import create_app
 
 
 @pytest.fixture
 def client():
-    app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"})
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"})
+        with app.test_client() as client:
+            yield client
+        return
 
-    with app.test_client() as client:
-        yield client
+    target = make_url(url)
+    if target.database != "civicfix_test" or target.get_backend_name() != "postgresql":
+        pytest.fail("Use a dedicated civicfix_test PostgreSQL database")
+    if url == os.environ.get("DATABASE_URL"):
+        pytest.fail("Development and test URLs must differ")
+
+    schema = "test_" + uuid4().hex
+    engine = create_engine(url)
+    with engine.begin() as conn:
+        conn.execute(CreateSchema(schema))
+    try:
+        app = create_app({
+            "TESTING": True,
+            "SQLALCHEMY_DATABASE_URI": url,
+            "SQLALCHEMY_ENGINE_OPTIONS": {
+                "connect_args": {"options": f"-csearch_path={schema}"}
+            },
+        })
+        with app.app_context():
+            upgrade()
+        with app.test_client() as client:
+            yield client
+        with app.app_context():
+            db.engine.dispose()
+    finally:
+        with engine.begin() as conn:
+            conn.execute(DropSchema(schema, cascade=True))
+        engine.dispose()
 
 
 def test_home_endpoint(client):
