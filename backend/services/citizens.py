@@ -38,7 +38,7 @@ def submit(fields, predict):
     db.session.flush()
     db.session.add(Prediction(
         complaint_id=case.id, recommended_agency=result["recommended_agency"],
-        prediction_status=result["status"], model_version="civicfix_model_v1"
+        prediction_status=result["status"], model_version=result["model_version"]
     ))
     response = dict(message="Complaint submitted successfully.", complaint_id=case.id,
                     reference_number=reference, status=case.status, prediction=result)

@@ -552,3 +552,35 @@ def test_insights_include_all_pages_and_only_valid_resolutions(client):
     assert stats["measured"] == 1 and stats["mean_seconds"] == 18000
     assert client.get(url + "&days=7").json["insights"]["categories"] == {}
     assert client.get(url + "&status=in_progress").json["insights"]["measured"] == 0
+
+
+def test_routing_outage_preserves_unassigned_request(client, monkeypatch, caplog):
+    from backend import predictor
+
+    def unavailable():
+        raise FileNotFoundError("sensitive file path")
+
+    monkeypatch.setattr(predictor, "load_model", unavailable)
+    login_admin(client)
+    response = client.post("/api/v1/complaints", json={
+        "complaint_type": "HEAT/HOT WATER", "description": "private narrative",
+        "borough": "BROOKLYN", "location_type": "RESIDENTIAL BUILDING",
+    })
+    assert response.status_code == 201
+    result = response.json
+    assert result["prediction"]["reason"] == "model_unavailable"
+    assert result["prediction"]["recommended_agency"] is None
+    assert "sensitive file path" not in caplog.text and "private narrative" not in caplog.text
+    tracked = client.get("/api/v1/complaints/track/" + result["reference_number"]).json
+    assert tracked["prediction"]["status"] == "human_review"
+    history = client.get(f"/api/admin/complaints/{result['complaint_id']}/history").json
+    assert history["model_version"] == predictor.VERSION
+    assert history["assignments"] == []
+
+
+def test_unknown_category_review_on_both_api_versions(client):
+    for path in ("/api/predict", "/api/v1/predict"):
+        result = client.post(path, json={"complaint_type": "FUTURE CATEGORY"})
+        assert result.status_code == 200
+        assert result.json["reason"] == "unknown_category"
+        assert result.json["recommended_agency"] is None
