@@ -41,6 +41,8 @@ The health endpoint checks HTTP availability only. Tests use fresh in-memory SQL
 
 ## What the numbers mean
 
+See the [routing model card](docs/model-card.md) for evidence, review rules and the offline comparison of both saved models.
+
 The dashboard counts recommendations, including those later overridden. Human review counts flags at submission, including closed cases. Neither count measures outstanding work. Charts currently require a page reload after changes.
 
 The live pipeline uses four structured fields. Additional details are stored separately and never sent to the classifier. The monthly sampling cap and NYC-specific labels limit transfer to other places. No Pakistani deployment or validated accuracy is claimed.

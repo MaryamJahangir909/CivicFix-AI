@@ -47,6 +47,8 @@ def exercise(page, app):
     page.get_by_role("heading", name="Your reference").wait_for()
     page.get_by_text("Human review required", exact=False).wait_for()
 
+    page.get_by_text("past agency assignments varied", exact=False).wait_for()
+
     # Seed an update without using any real staff credentials.
     with app.app_context():
         case = Complaint.query.one()

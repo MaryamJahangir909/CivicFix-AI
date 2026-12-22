@@ -72,12 +72,15 @@ function Suggestion({ prediction }) {
       {prediction?.recommended_agency ? (
         <span>
           Initial agency suggestion <b>{prediction.recommended_agency}</b>.
-          Staff decide the assignment.
+          {prediction.reason === "unrecognized_descriptor"
+            ? " The model did not recognize the descriptor. Staff should check the suggestion."
+            : " Staff decide the assignment."}
         </span>
       ) : (
         <span>
-          Human review required. A staff member will decide which team should
-          handle this request.
+          Human review required.{" "}
+          {prediction?.message ||
+            "A staff member will decide which team should handle this request."}
         </span>
       )}
     </div>

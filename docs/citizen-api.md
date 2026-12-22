@@ -21,3 +21,14 @@ Expect human_review and a null recommended_agency. This flag describes the initi
 Errors include a JSON error string. Invalid input returns 400, unknown references return 404, and bodies larger than 64 KiB return 413. A 500 indicates processing failed. Avoid automatic submission retries because a lost response can conceal a successful write.
 
 Anyone with a reference can see the category and progress. Keep references private. New references use 18 random hexadecimal characters after the date. Older references remain valid. Public tracking excludes notes, user names, locations and descriptions. Only system administrators can retrieve the full history via /api/admin/complaints/{id}/history. Actor names are resolved from current accounts. Null actors indicate missing attribution. Before deployment, redact tracking URLs from logs and add shared rate limiting.
+
+## Routing policy 2
+
+Both prediction and submission return a prediction object with an additional `reason` and `model_version`. For submission the object is nested under `prediction`. The category is still the only required input. An incomplete location can be submitted for review. Unknown categories and locations never receive an automatic suggestion.
+
+| Status | Reason |
+| --- | --- |
+| predicted | model_suggestion or unrecognized_descriptor |
+| human_review | sensitive_category, unknown_category, missing_location, unknown_location or model_unavailable |
+
+A model outage can produce a successful submission with a null agency. Tracking retains its original response shape. The immediate reason is not saved in the current schema. See the [model card](model-card.md).
