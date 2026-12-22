@@ -1,10 +1,10 @@
 """Read models for the system administrator. Each request contributes at most one row."""
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import case, extract, func, select
 
 from backend.models import (Assignment, AssignmentScope, Complaint, Department,
-                            Prediction, User, db)
+                            Prediction, StatusHistory, User, db)
 from backend.services.cases import STATUSES, latest_assignment_id
 
 PAGE_SIZE = 10
@@ -86,6 +86,7 @@ def operations(args):
         records.append({**row, "created_at": at.isoformat() if at else None})
     departments = db.session.scalars(select(Department).order_by(Department.code))
     return dict(
+        insights=performance(rows, active, counts) if args.get("insights") == "1" else None,
         total=total, review=review, unassigned=unassigned, page=page, page_size=PAGE_SIZE,
         statuses=counts(c.status), workload=counts(labels, active),
         boroughs=counts(func.coalesce(func.nullif(c.borough, ""), "Unspecified")),
@@ -95,3 +96,33 @@ def operations(args):
         departments=[dict(id=d.id, code=d.code, name=d.name, active=d.active) for d in departments],
         requests=records, status_options=list(STATUSES)
     )
+
+
+def performance(rows, active, counts):
+    """Measure elapsed time for the filtered submission cohort, including all pages."""
+    c = rows.c
+    now = datetime.now(timezone.utc)
+    age = case(
+        (c.created_at.is_(None) | (c.created_at > now), "unknown"),
+        (c.created_at > now - timedelta(days=1), "today"),
+        (c.created_at > now - timedelta(days=7), "week"),
+        (c.created_at > now - timedelta(days=30), "month"),
+        else_="older",
+    )
+    latest = (select(StatusHistory.complaint_id,
+                     func.max(StatusHistory.changed_at).label("ended"))
+              .where(StatusHistory.new_status == "resolved")
+              .group_by(StatusHistory.complaint_id).subquery())
+    end = latest.c.ended
+    if db.engine.dialect.name == "postgresql":
+        seconds = extract("epoch", end - c.created_at)
+    else:
+        seconds = (func.julianday(end) - func.julianday(c.created_at)) * 86400
+    sample, mean = db.session.execute(
+        select(func.count(seconds), func.avg(seconds))
+        .select_from(rows.join(latest, latest.c.complaint_id == c.id))
+        .where(c.status == "resolved", end >= c.created_at, end <= now)
+    ).one()
+    return dict(as_of=now.isoformat(), age=counts(age, active),
+                categories=counts(c.complaint_type), measured=sample,
+                mean_seconds=round(float(mean)) if sample else None)

@@ -129,6 +129,12 @@ def exercise(page, app):
     page.get_by_role("button", name="Workspace menu").click()
     page.get_by_text("Insights", exact=True).click()
     page.get_by_text("Monthly submissions").wait_for()
+    page.get_by_text("Age of open requests").wait_for()
+    with page.expect_download() as download:
+        page.get_by_role("button", name="Export CSV").click()
+    csv = download.value.path().read_text(encoding="utf-8-sig")
+    assert '"Category","ENCAMPMENT","1"' in csv
+    assert ref not in csv and "Secret detail" not in csv
     page.get_by_role("button", name="Workspace menu").click()
     page.get_by_text("Sign out", exact=True).click()
     page.wait_for_url(URL + "/login?portal=react")

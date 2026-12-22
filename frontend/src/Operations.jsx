@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
   Activity,
+  Download,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -9,6 +10,7 @@ import {
   RefreshCw,
   Search,
 } from "lucide-react";
+import { ageGroups, elapsed, downloadReport } from "./report";
 import Workspace from "./Workspace";
 import CaseDialog from "./CaseDialog";
 import { adminRequest, dateTime, display } from "./operationsApi";
@@ -124,6 +126,7 @@ export default function Operations({ view = "Overview" }) {
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   function change(fields) {
+    setLoading(true);
     setNotice("");
     setFilters((old) => ({ ...old, page: 1, ...fields }));
   }
@@ -145,9 +148,16 @@ export default function Operations({ view = "Overview" }) {
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    adminRequest("/api/admin/operations?" + new URLSearchParams(filters), {
-      signal: controller.signal,
-    })
+    adminRequest(
+      "/api/admin/operations?" +
+        new URLSearchParams({
+          ...filters,
+          insights: view === "Insights" ? "1" : "0",
+        }),
+      {
+        signal: controller.signal,
+      },
+    )
       .then((result) => {
         if (!controller.signal.aborted) setData(result);
       })
@@ -161,7 +171,7 @@ export default function Operations({ view = "Overview" }) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [filters]);
+  }, [filters, view]);
   if (!data)
     return (
       <div className={s.app}>
@@ -196,6 +206,16 @@ export default function Operations({ view = "Overview" }) {
               : "Service requests"}
         </h1>
         <div className={s.tools}>
+          {view === "Insights" && (
+            <button
+              className={s.primary}
+              disabled={loading || !data.insights || !data.total}
+              onClick={() => downloadReport(data, filters)}
+            >
+              <Download size={16} />
+              Export CSV
+            </button>
+          )}
           <select aria-label="Submission period" {...pick("days")}>
             <option value="all">All dates</option>
             {[7, 30, 90].map((n) => (
@@ -305,21 +325,75 @@ export default function Operations({ view = "Overview" }) {
             </div>
           </>
         )}
-        {view === "Insights" && (
-          <div className={s.charts}>
-            <Bars
-              title="Monthly submissions"
-              sub="Latest six months with matching submissions · UTC"
-              values={Object.fromEntries(
-                data.months.map((m) => [m.month, m.count]),
-              )}
-            />
-            <Bars
-              title="Boroughs"
-              sub="Recorded at submission"
-              values={data.boroughs}
-            />
-          </div>
+        {view === "Insights" && data.insights && (
+          <>
+            <div className={s.metrics}>
+              <section>
+                <Inbox />
+                <span>Matching requests</span>
+                <strong>{data.total}</strong>
+                <small>Across all result pages</small>
+              </section>
+              <section>
+                <Clock3 />
+                <span>Open requests</span>
+                <strong>
+                  {Object.values(data.insights.age).reduce((a, b) => a + b, 0)}
+                </strong>
+                <small>{data.unassigned} without assignment</small>
+              </section>
+              <section>
+                <Activity />
+                <span>Flagged at intake</span>
+                <strong>{data.review}</strong>
+                <small>Includes closed requests</small>
+              </section>
+              <section>
+                <CheckCircle2 />
+                <span>Avg. time to resolve</span>
+                <strong>{elapsed(data.insights.mean_seconds)}</strong>
+                <small>
+                  {data.insights.measured} of {data.statuses.resolved || 0}{" "}
+                  resolved requests timed
+                </small>
+              </section>
+            </div>
+            <div className={s.charts}>
+              <Bars
+                title="Age of open requests"
+                sub="Time since submission · excludes resolved and rejected"
+                values={ageGroups(data.insights.age)}
+              />
+              <Bars
+                title="Open workload"
+                sub="Latest assignment for each open request"
+                values={data.workload}
+              />
+              <Bars
+                title="Request categories"
+                sub="All matching submissions"
+                values={data.insights.categories}
+              />
+              <StatusChart data={data} />
+              <Bars
+                title="Monthly submissions"
+                sub="Latest six months with matching submissions · UTC"
+                values={Object.fromEntries(
+                  data.months.map((m) => [m.month, m.count]),
+                )}
+              />
+              <Bars
+                title="Boroughs"
+                sub="Recorded at submission"
+                values={data.boroughs}
+              />
+            </div>
+            <small>
+              Resolution time runs from submission to the latest recorded
+              resolution. The CSV contains filtered summaries only. Last
+              refreshed {dateTime(data.insights.as_of)}.
+            </small>
+          </>
         )}
         <section className={s.card}>
           <div className={s.row}>

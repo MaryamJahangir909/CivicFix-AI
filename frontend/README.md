@@ -45,6 +45,14 @@ On the React origin, /admin redirects to /operations. The administrator logo ret
 
 The dashboard reads GET /api/admin/operations. Its filters are q, category, department (code), status, days (all, 7, 30 or 90), queue (pending, review or unassigned) and page. All filters are optional and apply together. Keep request identifiers out of shared logs.
 
+## Reading and exporting Insights
+
+System administrators can open /operations/insights. The page requests `insights=1` from the operations API. Filters apply to all matching submissions, independent of the register page.
+
+- Open age uses elapsed 24-hour days since submission. Missing or future submission dates appear as unknown. These groups do not imply a service deadline.
+- Average resolution time uses currently resolved requests with a latest recorded resolution between submission and the report time. Each request contributes once, including reopened cases resolved again. The display shows the sample size and a dash when there are no valid timings.
+- Export CSV downloads the displayed summary and breakdowns from the last refresh. The mean is in seconds. Monthly totals cover the six most recent active months only. The export omits request rows, staff names and raw search text. It records whether a search was applied. Treat the file as internal because small groups can identify individuals.
+
 ## Verification
 
 Run `npm run build` in frontend. For the optional browser check, stop local servers on ports 5000 and 4173 and return to the repository root. With the Python environment active, run

@@ -523,3 +523,32 @@ def test_react_session_and_team_api(client):
     assert client.get(queue + "?page=abc").status_code == 400
     assert client.post("/logout", data={"csrf":result.json["csrf"]}).status_code == 303
     assert client.get(queue).status_code == 401
+
+
+def test_insights_include_all_pages_and_only_valid_resolutions(client):
+    from datetime import datetime, timedelta, timezone
+    from backend.models import Complaint, StatusHistory
+
+    login_admin(client)
+    url = "/api/admin/operations?insights=1"
+    assert client.get(url).json["insights"]["mean_seconds"] is None
+    start = datetime.now(timezone.utc) - timedelta(days=10)
+    with client.application.app_context():
+        for i in range(15):
+            row = Complaint(reference_number=f"TEST-{i}", complaint_type="Fixture",
+                            created_at=start, status="resolved" if i < 3 else
+                            "rejected" if i == 3 else "in_progress")
+            db.session.add(row)
+            if i < 2:
+                for hours in ([2, 5] if i == 0 else [-1]):
+                    db.session.add(StatusHistory(complaint=row, new_status="resolved",
+                                                 changed_at=start + timedelta(hours=hours)))
+        db.session.commit()
+    data = client.get(url + "&page=2").json
+    assert len(data["requests"]) == 5
+    stats = data["insights"]
+    assert stats["categories"] == {"Fixture": 15}
+    assert stats["age"] == {"month": 11}
+    assert stats["measured"] == 1 and stats["mean_seconds"] == 18000
+    assert client.get(url + "&days=7").json["insights"]["categories"] == {}
+    assert client.get(url + "&status=in_progress").json["insights"]["measured"] == 0
