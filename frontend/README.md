@@ -1,4 +1,4 @@
-# CivicFix citizen portal
+# Civnava citizen portal
 
 The React client runs alongside the original Flask pages. This branch adds the public home, reporting and tracking views. Operations, sign-in and team pages still use Flask. The development proxy keeps requests on one browser origin. It forwards API requests to Flask on localhost and leaves database credentials with the backend.
 

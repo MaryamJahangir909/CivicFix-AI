@@ -13,7 +13,6 @@ import {
   ArrowUpRight,
   CheckCheck,
   ClipboardPenLine,
-  Landmark,
   Menu,
   Route as RouteIcon,
   Search,
@@ -77,7 +76,7 @@ function Home() {
       </section>
       <section className={s.wrap + " " + s.steps} id="how">
         <div className={s.kicker}>From submission to follow-up</div>
-        <h2>How CivicFix works</h2>
+        <h2>How Civnava works</h2>
         <div className={s.grid}>
           {steps.map(([Icon, title, detail], i) => (
             <article key={title}>
@@ -97,7 +96,7 @@ function Home() {
             <div className={s.kicker}>About this prototype</div>
             <h2>People decide where requests go.</h2>
             <p>
-              CivicFix AI is a student project. Use fictional details only.
+              Civnava is a student project. Use fictional details only.
               Reports stay in this demo and never reach city services.
             </p>
             <Link to="/report" className={s.button}>
@@ -143,7 +142,7 @@ function Layout() {
       "/report": "Report an issue",
       "/track": "Track a request",
     }[pathname];
-    document.title = (page || "Page not found") + " | CivicFix AI";
+    document.title = (page || "Page not found") + " | Civnava";
     const target = document.getElementById(hash.slice(1));
     if (target) target.scrollIntoView();
     else {
@@ -159,7 +158,7 @@ function Layout() {
       <header>
         <div className={s.wrap}>
           <Link to="/" className={s.logo}>
-            <Landmark /> CivicFix<span>AI</span>
+            <img src="/civnava.svg" alt="" />Civnava
           </Link>
           <button
             className={s.menu}
@@ -203,7 +202,7 @@ function Layout() {
       </main>
       <footer>
         <div className={s.wrap}>
-          <b>CivicFix AI</b>
+          <b>Civnava</b>
           <span>Student prototype · No connection to government services</span>
           <Link to="/#about">Data &amp; privacy</Link>
         </div>

@@ -20,6 +20,9 @@ def exercise(page, app):
         for path in ("/", "/report", "/track"):
             page.goto(URL + path)
             page.wait_for_selector("h1")
+            page.get_by_role("link", name="Civnava", exact=True).wait_for()
+            assert "Civnava" in page.title()
+            page.wait_for_function("document.querySelector('header img').naturalWidth > 0")
             page.evaluate("document.fonts.ready")
             assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, path)
 
@@ -53,6 +56,7 @@ def exercise(page, app):
     page.get_by_label("Menu").click()
     page.get_by_text("Staff sign in").click()
     page.wait_for_selector("#workspace")
+    assert "Civnava" in page.title()
 
 
 def main():

@@ -1,4 +1,8 @@
-# CivicFix AI
+# Civnava
+
+**Intelligent civic service management**
+
+Civnava combines *civic* with *navā* (نوا), meaning voice. The name reflects the goal of giving residents a way to raise concerns and follow the response. The repository, database names, health endpoint identifier and existing CF references retain their original identifiers for compatibility.
 
 [React citizen portal setup and browser checks](frontend/README.md)
 

@@ -99,18 +99,10 @@
   letter-spacing: -1.3px;
   font-weight: 820;
 }
-.logo svg {
-  color: white;
-  background: var(--teal);
-  width: 40px;
-  height: 40px;
-  padding: 7px;
-  border-radius: 10px;
-  margin-right: 11px;
-}
-.logo span {
-  color: var(--teal);
-  margin-left: 5px;
+.logo img {
+  width: 42px;
+  height: 42px;
+  margin-right: 10px;
 }
 .shell nav {
   gap: clamp(18px, 3vw, 48px);
