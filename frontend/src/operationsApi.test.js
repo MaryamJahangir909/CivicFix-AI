@@ -27,3 +27,11 @@ test("permission errors stay visible to the administrator", async (t) => {
   );
   assert.equal(display("in_progress"), "In Progress");
 });
+
+test("a proxy error page cannot be mistaken for a saved assignment", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response("<html></html>"));
+  await assert.rejects(
+    adminRequest("/api/v1/team/cases/1", { method: "POST" }),
+    /Workspace unavailable/,
+  );
+});

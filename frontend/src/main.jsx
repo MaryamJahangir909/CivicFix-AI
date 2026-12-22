@@ -11,7 +11,6 @@ import {
 } from "react-router-dom";
 import {
   ArrowRight,
-  ArrowUpRight,
   CheckCheck,
   ClipboardPenLine,
   Menu,
@@ -20,6 +19,8 @@ import {
   X,
 } from "lucide-react";
 import "@fontsource-variable/dm-sans/index.css";
+import Login, { PortalLink } from "./Login";
+import Team from "./Team";
 import Operations from "./Operations";
 import City from "./City";
 import { Report, Track } from "./Requests";
@@ -181,9 +182,7 @@ function Layout() {
             <NavLink to="/report">Report an issue</NavLink>
             <NavLink to="/track">Track a request</NavLink>
             <Link to="/#about">About</Link>
-            <a href="/login?portal=react" className={s.staff}>
-              Staff sign in <ArrowUpRight />
-            </a>
+            <PortalLink className={s.staff} />
           </nav>
         </div>
       </header>
@@ -217,7 +216,17 @@ createRoot(document.getElementById("root")).render(
   <BrowserRouter>
     <Routes>
       <Route path="/admin" element={<Navigate to="/operations" replace />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/team" element={<Team />} />
       <Route path="/operations" element={<Operations />} />
+      <Route
+        path="/operations/requests"
+        element={<Operations view="Requests" />}
+      />
+      <Route
+        path="/operations/insights"
+        element={<Operations view="Insights" />}
+      />
       <Route path="*" element={<Layout />} />
     </Routes>
   </BrowserRouter>,

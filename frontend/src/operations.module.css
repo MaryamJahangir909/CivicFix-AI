@@ -415,7 +415,7 @@
 .dialog form button {
   margin-top: 12px;
 }
-.dialog .primary {
+.app .primary {
   background: var(--accent);
   color: white;
 }
@@ -544,5 +544,46 @@
   }
   .dialog {
     padding: 18px;
+  }
+}
+.links {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.app aside .menu {
+  display: none;
+}
+.app aside .brand {
+  width: auto;
+}
+.app aside a[aria-current="page"]:not(.brand) {
+  background: #086f67;
+  color: white;
+}
+.app main:focus {
+  outline: none;
+}
+@media (max-width: 930px) {
+  .app aside .menu {
+    display: flex;
+    width: auto;
+  }
+  .app aside .menu svg {
+    width: 23px;
+    height: 23px;
+  }
+  .links[data-open="false"] {
+    display: none;
+  }
+  .app aside .links nav,
+  .app aside .bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 8px 0;
+  }
+  .app aside .links a {
+    width: 100%;
   }
 }

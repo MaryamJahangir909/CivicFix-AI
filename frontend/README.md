@@ -1,6 +1,6 @@
 # Civnava citizen portal and operations dashboard
 
-The React client runs alongside the original Flask pages. React provides the public home, reporting, tracking and system administrator views. Sign-in, department management and team pages still use Flask. The development proxy keeps requests on one browser origin. It forwards API requests to Flask on localhost and leaves database credentials with the backend.
+The React client runs alongside the original Flask pages. React provides the public portal, sign-in and all three staff workspaces. Flask checks the signed session, role, CSRF token and current assignment for protected actions. The development proxy keeps requests on one browser origin. It forwards API requests to Flask on localhost and leaves database credentials with the backend.
 
 ## Local demo
 
@@ -24,9 +24,19 @@ npm run dev
 
 Open http://127.0.0.1:5173/ for React. The original portal remains on port 5000. React submissions are real writes to the configured Flask database. Keep secrets out of the frontend directory.
 
+## One sign-in for all staff
+
+Open [Staff sign in](http://127.0.0.1:5173/login) with an enabled account. Flask returns the account role and the app opens its workspace. Use Citizen portal to go home and My workspace to return. Use separate browser profiles or sign out to switch accounts. See [staff access](../docs/staff-access.md) for account provisioning.
+
+- System administrators land on /operations. Open Departments to create a team and route a synthetic request. Routing replaces any individual assignment.
+- Department managers land on /team. Select a request in the department queue and assign it to an enabled member of that department.
+- Staff also land on /team. My requests shows only current personal assignments. Open a request to update its status. Refresh the manager view to see the change.
+
+The session endpoint is /api/v1/session. GET /api/v1/team supports q, status and page with up to 12 requests per page. POST /api/v1/team/departments creates a department. POST /api/v1/team/cases/<id> handles routing, delegation and progress updates. Access is checked on the server, including when a request is reassigned while the page is open.
+
 ## Administrator workspace
 
-Open [Staff sign in](http://127.0.0.1:5173/login?portal=react) and choose System administration with an enabled administrator account. The dashboard at /operations uses the existing signed session and CSRF protection. On the React origin, /admin redirects to /operations so department links and older bookmarks return to the React dashboard. The administrator logo returns to Overview. Use Citizen portal to open the public home page. The original Flask dashboard remains available at http://127.0.0.1:5000/admin. Department managers and staff choose Department and staff and continue to /team.
+On the React origin, /admin redirects to /operations. The administrator logo returns to Overview. The original Flask dashboard remains available at http://127.0.0.1:5000/admin.
 
 - Overview groups the filtered requests by current status. Pending combines submitted and under review. Flags refer to human review at intake and can include closed cases.
 - Open workload counts the latest assignment on each unresolved, non-rejected request. Agency labels without a department scope are marked separately. A model suggestion alone leaves the case unassigned.
@@ -45,8 +55,8 @@ python -m playwright install chromium
 python -m scripts.check_portal
 ```
 
-This launches an in-memory SQLite app and Vite preview. It checks desktop and phone layouts, form validation, human review, a seeded status change, public privacy and staff sign-in navigation. It also signs in with a disposable administrator, routes a request, changes its status, filters, signs out and checks the protected redirect.
+This launches an in-memory SQLite app and Vite preview. It checks desktop and phone layouts, form validation, human review, a seeded status change, public privacy and staff sign-in navigation. It also checks a failed login, department creation, routing, manager delegation, staff queue visibility, status updates, filtering, sign-out and protected redirects using disposable accounts.
 
 ## Scope
 
-The form options are a snapshot of the categorical encoder in civicfix_model.joblib, including the explicit ENCAMPMENT review option. Refresh the choices when the model changes. The original routing limitations still apply. The reference stays out of the page address, but the API uses a tracking URL. Protect server logs. The Vite server is for local development only. Deployment needs an HTTPS reverse proxy that routes Flask paths (excluding /admin on the React origin) before falling back to the React index for client routes.
+The form options are a snapshot of the categorical encoder in civicfix_model.joblib, including the explicit ENCAMPMENT review option. Refresh the choices when the model changes. The original routing limitations still apply. The reference stays out of the page address, but the API uses a tracking URL. Protect server logs. The Vite server is for local development only. Deployment needs an HTTPS reverse proxy that forwards /api/, /static/ and /logout to Flask before falling back to the React index for client routes.

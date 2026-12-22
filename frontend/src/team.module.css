@@ -1,0 +1,246 @@
+.directory,
+.list,
+.detail,
+.placeholder {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 23px;
+  box-shadow: 0 2px 6px #12324604;
+  overflow-wrap: anywhere;
+}
+.directory {
+  margin-top: 22px;
+}
+.directory h2,
+.tags,
+.tags span,
+.search,
+.create,
+.location,
+.detail button,
+.directory button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.directory h2 span {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.directory svg,
+.detail svg,
+.item svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.directory h2 svg,
+.location svg {
+  color: var(--accent);
+}
+.tags {
+  margin-top: 15px;
+  flex-wrap: wrap;
+  max-height: 145px;
+  overflow: auto;
+}
+.tags span {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px 6px 6px;
+  font-weight: 600;
+  max-width: 100%;
+}
+.tags b {
+  background: #dcf1eb;
+  color: #086157;
+  padding: 5px 10px;
+  border-radius: 5px;
+  max-width: 55%;
+  font-size: 12px;
+}
+.create {
+  padding: 15px 0;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.create label {
+  flex: 1 1 100px;
+  min-width: 0;
+}
+.create label + label {
+  flex: 2 1 200px;
+}
+.create label,
+.detail label {
+  font-weight: 650;
+  display: block;
+}
+.create label input,
+.detail label select {
+  margin-top: 7px;
+  width: 100%;
+  display: block;
+  font-weight: 450;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(320px, 4fr) minmax(0, 5fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 22px;
+}
+.search {
+  margin: 15px 0;
+  gap: 5px;
+}
+.search input {
+  flex: 1;
+  width: 100%;
+}
+.list .item {
+  display: flex;
+  border: 1px solid transparent;
+  border-top-color: var(--border);
+  border-radius: 0;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  padding: 15px 13px;
+  margin: 4px 0;
+}
+.list .item > span {
+  min-width: 0;
+}
+.list .item b {
+  font-size: 16px;
+}
+.list .item small {
+  font-size: 12px;
+  font-weight: 500;
+  margin: 3px 0;
+}
+.list .item small:last-child {
+  display: inline-block;
+  margin-left: 10px;
+}
+.list .item[aria-pressed="true"] {
+  border: 1px solid #88c7ba;
+  background: #eff9f6;
+  border-radius: 10px;
+  box-shadow: inset 4px 0 #087369;
+}
+.pill {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 650;
+  border-radius: 5px;
+  padding: 4px 8px;
+  background: #ebf2ff;
+  color: #294f8c;
+  margin-top: 6px;
+}
+.pill[data-status="in_progress"] {
+  background: #e1f5f0;
+  color: #006359;
+}
+.pill[data-status="resolved"] {
+  background: #e1f4dc;
+  color: #305e36;
+}
+.pill[data-status="under_review"] {
+  background: #fff1d9;
+  color: #855113;
+}
+.pill[data-status="rejected"] {
+  background: #ffeae4;
+  color: #923d2e;
+}
+.detail {
+  position: sticky;
+  top: 18px;
+  padding: 28px;
+}
+.detail h2 {
+  font-size: 26px;
+  margin-top: 8px;
+}
+.detail .back {
+  display: none;
+}
+.detail .reference {
+  font-size: 13px;
+  color: var(--muted);
+}
+.location {
+  color: var(--muted);
+  margin-top: 23px;
+}
+.description {
+  white-space: pre-wrap;
+  line-height: 1.7;
+}
+.section {
+  border-top: 1px solid var(--border);
+  margin-top: 23px;
+  padding-top: 19px;
+}
+.section small {
+  margin-top: 10px;
+}
+.section button {
+  margin-top: 14px;
+}
+.placeholder,
+.empty {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--muted);
+  padding: 50px 10px;
+}
+.placeholder {
+  min-height: 310px;
+  align-content: center;
+}
+.empty svg {
+  margin-bottom: 16px;
+}
+.feedback {
+  position: sticky;
+  top: 10px;
+  z-index: 2;
+  background: #fff1eb;
+  border-radius: 8px;
+  padding: 14px;
+}
+@media (max-width: 810px) {
+  .split {
+    display: block;
+  }
+  .split[data-detail="true"] .list,
+  .split[data-detail="false"] .detail,
+  .placeholder {
+    display: none;
+  }
+  .detail .back {
+    display: flex;
+    margin-bottom: 16px;
+  }
+  .detail,
+  .directory,
+  .list {
+    padding: 16px;
+  }
+  .detail {
+    position: static;
+  }
+  .list .item[aria-pressed="true"] {
+    background: white;
+    box-shadow: none;
+    border-color: var(--border);
+  }
+}

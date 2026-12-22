@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { X, Clock3 } from "lucide-react";
 import { adminRequest, display, dateTime } from "./operationsApi";
 import s from "./operations.module.css";
@@ -36,7 +37,7 @@ export default function CaseDialog({ row, data, onClose, onSaved }) {
       request.headers = { "X-CSRF-Token": data.csrf };
       if (!route) request.headers["Content-Type"] = "application/json";
       const result = await adminRequest(
-        route ? "/team/cases/" + row.id : base + "/status",
+        route ? "/api/v1/team/cases/" + row.id : base + "/status",
         request,
       );
       onSaved(result.message);
@@ -128,7 +129,7 @@ export default function CaseDialog({ row, data, onClose, onSaved }) {
               <button disabled={busy}>Route request</button>
             </form>
           ) : (
-            <a href="/team">Set up departments</a>
+            <Link to="/team">Set up departments</Link>
           )}
           <h3>Update progress</h3>
           <form onSubmit={(e) => save(e)}>
