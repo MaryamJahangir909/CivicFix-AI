@@ -43,6 +43,8 @@ The health endpoint checks HTTP availability only. Tests use fresh in-memory SQL
 
 See the [routing model card](docs/model-card.md) for evidence, review rules and the offline comparison of both saved models.
 
+The [2024–25 sample audit](docs/sample-audit.md) covers the new 120,000-row sample, missing data, potential review workload and proposed evaluation splits.
+
 The dashboard counts recommendations, including those later overridden. Human review counts flags at submission, including closed cases. Neither count measures outstanding work. Charts currently require a page reload after changes.
 
 The live pipeline uses four structured fields. Additional details are stored separately and never sent to the classifier. The monthly sampling cap and NYC-specific labels limit transfer to other places. No Pakistani deployment or validated accuracy is claimed.

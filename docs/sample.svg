@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 660" role="img"><title>Civnava sample, seasonal demand and missing location types</title><rect width="1100" height="660" fill="#f3f7f8"/>
+<rect x="0" y="0" width="1100.0" height="98.0" rx="0" fill="#102f43"/>
+<text x="35" y="36" font-family="Arial,sans-serif" font-size="16" font-weight="700" text-anchor="start" fill="#91e2d2">CIVNAVA    /    NYC 311    /    2024–2025</text>
+<text x="35" y="75" font-family="Arial,sans-serif" font-size="31" font-weight="700" text-anchor="start" fill="white">What the 120,000 sampled requests show</text>
+<rect x="26" y="119" width="1048.0" height="235.0" rx="12" fill="white"/>
+<text x="51" y="152" font-family="Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#102f43">Heating and hot water reports peak in winter</text>
+<text x="51" y="178" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="start" fill="#456071">Share of 10,000 sampled requests per calendar month, combining both years</text>
+<rect x="69" y="217.04545454545456" width="46.0" height="85.0" rx="4" fill="#00766b"/>
+<text x="92" y="208.04545454545456" font-family="Arial,sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#102f43">18.7%</text>
+<text x="92" y="330" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" fill="#102f43">Jan</text>
+<rect x="152" y="233.4090909090909" width="46.0" height="68.6" rx="4" fill="#00766b"/>
+<text x="175" y="224.4090909090909" font-family="Arial,sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#102f43">15.1%</text>
+<text x="175" y="330" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" fill="#102f43">Feb</text>
+<rect x="235" y="259.77272727272725" width="46.0" height="42.2" rx="4" fill="#00766b"/>
+<text x="258" y="250.77272727272728" font-family="Arial,sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#102f43">9.3%</text>
+<text x="258" y="330" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" fill="#102f43">Mar</text>
+<rect x="318" y="273.8181818181818" width="46.0" height="28.2" rx="4" fill="#00766b"/>
+<text x="341" y="264.8181818181818" font-family="Arial,sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#102f43">6.2%</text>
+<text x="341" y="330" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" fill="#102f43">Apr</text>
+<rect x="401" y="292.3181818181818" width="46.0" height="9.7" rx="4" fill="#00766b"/>
+<text x="424" y="283.3181818181818" font-family="Arial,sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#102f43">2.1%</text>
+<text x="424" y="330" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" fill="#102f43">May</text>
+<rect x="484" y="296.22727272727275" width="46.0" height="5.8" rx="4" fill="#00766b"/>
+<text x="507" y="287.22727272727275" font-family="Arial,sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#102f43">1.3%</text>
+<text x="507" y="330" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" fill="#102f43">Jun</text>
+<rect x="567" y="297.6363636363636" width="46.0" height="4.4" rx="4" fill="#00766b"/>
+<text x="590" y="288.6363636363636" font-family="Arial,sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#102f43">1.0%</text>
+<text x="590" y="330" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" fill="#102f43">Jul</text>
+<rect x="650" y="297.3636363636364" width="46.0" height="4.6" rx="4" fill="#00766b"/>
+<text x="673" y="288.3636363636364" font-family="Arial,sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#102f43">1.0%</text>
+<text x="673" y="330" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" fill="#102f43">Aug</text>
+<rect x="733" y="297.27272727272725" width="46.0" height="4.7" rx="4" fill="#00766b"/>
+<text x="756" y="288.27272727272725" font-family="Arial,sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#102f43">1.0%</text>
+<text x="756" y="330" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" fill="#102f43">Sep</text>
+<rect x="816" y="265.95454545454544" width="46.0" height="36.0" rx="4" fill="#00766b"/>
+<text x="839" y="256.95454545454544" font-family="Arial,sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#102f43">7.9%</text>
+<text x="839" y="330" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" fill="#102f43">Oct</text>
+<rect x="899" y="234.95454545454544" width="46.0" height="67.0" rx="4" fill="#00766b"/>
+<text x="922" y="225.95454545454544" font-family="Arial,sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#102f43">14.8%</text>
+<text x="922" y="330" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" fill="#102f43">Nov</text>
+<rect x="982" y="211.4090909090909" width="46.0" height="90.6" rx="4" fill="#00766b"/>
+<text x="1005" y="202.4090909090909" font-family="Arial,sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#102f43">19.9%</text>
+<text x="1005" y="330" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" fill="#102f43">Dec</text>
+<rect x="26" y="372" width="516.0" height="245.0" rx="12" fill="white"/>
+<text x="50" y="410" font-family="Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#102f43">Historical agency share</text>
+<text x="50" y="447" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="start" fill="#102f43">NYPD</text>
+<rect x="166" y="433" width="260.0" height="16.0" rx="4" fill="#eaf0f3"/>
+<rect x="166" y="433" width="239.0" height="16.0" rx="4" fill="#00766b"/>
+<text x="511" y="447" font-family="Arial,sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#102f43">46.0%</text>
+<text x="50" y="482" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="start" fill="#102f43">HPD</text>
+<rect x="166" y="468" width="260.0" height="16.0" rx="4" fill="#eaf0f3"/>
+<rect x="166" y="468" width="110.1" height="16.0" rx="4" fill="#00766b"/>
+<text x="511" y="482" font-family="Arial,sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#102f43">21.2%</text>
+<text x="50" y="517" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="start" fill="#102f43">DSNY</text>
+<rect x="166" y="503" width="260.0" height="16.0" rx="4" fill="#eaf0f3"/>
+<rect x="166" y="503" width="46.1" height="16.0" rx="4" fill="#00766b"/>
+<text x="511" y="517" font-family="Arial,sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#102f43">8.9%</text>
+<text x="50" y="552" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="start" fill="#102f43">DOT</text>
+<rect x="166" y="538" width="260.0" height="16.0" rx="4" fill="#eaf0f3"/>
+<rect x="166" y="538" width="30.6" height="16.0" rx="4" fill="#00766b"/>
+<text x="511" y="552" font-family="Arial,sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#102f43">5.9%</text>
+<text x="50" y="587" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="start" fill="#102f43">DEP</text>
+<rect x="166" y="573" width="260.0" height="16.0" rx="4" fill="#eaf0f3"/>
+<rect x="166" y="573" width="28.0" height="16.0" rx="4" fill="#00766b"/>
+<text x="511" y="587" font-family="Arial,sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#102f43">5.4%</text>
+<rect x="558" y="372" width="516.0" height="245.0" rx="12" fill="white"/>
+<text x="582" y="410" font-family="Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#102f43">Blank location type by borough</text>
+<text x="582" y="447" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="start" fill="#102f43">Staten Island</text>
+<rect x="698" y="433" width="260.0" height="16.0" rx="4" fill="#eaf0f3"/>
+<rect x="698" y="433" width="216.1" height="16.0" rx="4" fill="#4266a0"/>
+<text x="1043" y="447" font-family="Arial,sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#102f43">20.8%</text>
+<text x="582" y="482" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="start" fill="#102f43">Queens</text>
+<rect x="698" y="468" width="260.0" height="16.0" rx="4" fill="#eaf0f3"/>
+<rect x="698" y="468" width="139.6" height="16.0" rx="4" fill="#4266a0"/>
+<text x="1043" y="482" font-family="Arial,sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#102f43">13.4%</text>
+<text x="582" y="517" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="start" fill="#102f43">Brooklyn</text>
+<rect x="698" y="503" width="260.0" height="16.0" rx="4" fill="#eaf0f3"/>
+<rect x="698" y="503" width="125.5" height="16.0" rx="4" fill="#4266a0"/>
+<text x="1043" y="517" font-family="Arial,sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#102f43">12.1%</text>
+<text x="582" y="552" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="start" fill="#102f43">Manhattan</text>
+<rect x="698" y="538" width="260.0" height="16.0" rx="4" fill="#eaf0f3"/>
+<rect x="698" y="538" width="124.1" height="16.0" rx="4" fill="#4266a0"/>
+<text x="1043" y="552" font-family="Arial,sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#102f43">11.9%</text>
+<text x="582" y="587" font-family="Arial,sans-serif" font-size="16" font-weight="500" text-anchor="start" fill="#102f43">Bronx</text>
+<rect x="698" y="573" width="260.0" height="16.0" rx="4" fill="#eaf0f3"/>
+<rect x="698" y="573" width="86.2" height="16.0" rx="4" fill="#4266a0"/>
+<text x="1043" y="587" font-family="Arial,sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#102f43">8.3%</text>
+<text x="34" y="645" font-family="Arial,sans-serif" font-size="15" font-weight="500" text-anchor="start" fill="#456071">Top five agencies shown. Borough rates exclude 93 unspecified boroughs. Equal monthly quotas limit citywide estimates.</text>
+</svg>
