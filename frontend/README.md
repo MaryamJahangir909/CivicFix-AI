@@ -1,10 +1,10 @@
-# Civnava citizen portal
+# Civnava citizen portal and operations dashboard
 
-The React client runs alongside the original Flask pages. This branch adds the public home, reporting and tracking views. Operations, sign-in and team pages still use Flask. The development proxy keeps requests on one browser origin. It forwards API requests to Flask on localhost and leaves database credentials with the backend.
+The React client runs alongside the original Flask pages. React provides the public home, reporting, tracking and system administrator views. Sign-in, department management and team pages still use Flask. The development proxy keeps requests on one browser origin. It forwards API requests to Flask on localhost and leaves database credentials with the backend.
 
 ## Local demo
 
-Use Node 22.12+ or 24 LTS, npm and the existing Flask environment. Use only synthetic records. Start in the repository root after following the backend setup in the main README.
+Use Node 20.19+, 22.12+ or 24 LTS, npm and the existing Flask environment. Use only synthetic records. Start in the repository root after following the backend setup in the main README.
 
 In terminal 1, for a configured local PostgreSQL environment with an ignored .env file, run
 
@@ -24,6 +24,17 @@ npm run dev
 
 Open http://127.0.0.1:5173/ for React. The original portal remains on port 5000. React submissions are real writes to the configured Flask database. Keep secrets out of the frontend directory.
 
+## Administrator workspace
+
+Open [Staff sign in](http://127.0.0.1:5173/login?portal=react) and choose System administration with an enabled administrator account. The dashboard at /operations uses the existing signed session and CSRF protection. The original /admin dashboard remains available. Department managers and staff choose Department and staff and continue to /team.
+
+- Overview groups the filtered requests by current status. Pending combines submitted and under review. Flags refer to human review at intake and can include closed cases.
+- Open workload counts the latest assignment on each unresolved, non-rejected request. Agency labels without a department scope are marked separately. A model suggestion alone leaves the case unassigned.
+- Requests supports search by reference or category, ten rows per page, department and status filters, routing, status updates and optional internal notes. Routing replaces individual delegation. Only use synthetic cases for demonstrations.
+- Insights groups submissions by borough and by the six most recent UTC months with matches. Dates filter submission time, including today in UTC. Use Refresh to retrieve changes from other workspaces.
+
+The dashboard reads GET /api/admin/operations. Its filters are q, category, department (code), status, days (all, 7, 30 or 90), queue (pending, review or unassigned) and page. All filters are optional and apply together. Keep request identifiers out of shared logs.
+
 ## Verification
 
 Run `npm run build` in frontend. For the optional browser check, stop local servers on ports 5000 and 4173 and return to the repository root. With the Python environment active, run
@@ -34,7 +45,7 @@ python -m playwright install chromium
 python -m scripts.check_portal
 ```
 
-This launches an in-memory SQLite app and Vite preview. It checks desktop and phone layouts, form validation, human review, a seeded status change, public privacy and staff sign-in navigation. It does not test the full staff login workflow.
+This launches an in-memory SQLite app and Vite preview. It checks desktop and phone layouts, form validation, human review, a seeded status change, public privacy and staff sign-in navigation. It also signs in with a disposable administrator, routes a request, changes its status, filters, signs out and checks the protected redirect.
 
 ## Scope
 

@@ -58,6 +58,47 @@ def exercise(page, app):
     page.wait_for_selector("#workspace")
     assert "Civnava" in page.title()
 
+    # Verify the React admin login redirect and actions using disposable identities.
+    from secrets import token_urlsafe
+    from backend.models import User, Department, StaffAccess
+    from backend.services.identity import set_password
+    password = token_urlsafe(24)
+    with app.app_context():
+        admin = User(username="demo_admin", email="demo@example.invalid", role="system_admin")
+        set_password(admin, password)
+        db.session.add(StaffAccess(user=admin, enabled=True))
+        db.session.add(Department(code="OPS", name="Civic operations"))
+        db.session.commit()
+    page.fill("#username", "demo_admin")
+    page.fill("#password", password)
+    page.get_by_role("button", name="Sign in").click()
+    page.wait_for_url(URL + "/operations")
+    page.get_by_role("heading", name="Service overview").wait_for()
+    for width in (1366, 1024, 768, 390, 320):
+        page.set_viewport_size({"width": width, "height": 900})
+        page.evaluate("document.fonts.ready")
+        assert page.evaluate("document.body.scrollWidth <= innerWidth"), width
+    page.get_by_role("button", name="Open " + ref).click()
+    page.get_by_text("Secret detail").wait_for()
+    page.locator("select[name=department]").select_option(index=1)
+    page.get_by_text("Route request", exact=True).click()
+    page.get_by_text("Routed to OPS.", exact=True).wait_for()
+    page.get_by_role("button", name="Open " + ref).click()
+    page.locator("select[name=status]").select_option("resolved")
+    page.locator("textarea[name=note]").fill("Verified by staff")
+    page.get_by_text("Save update", exact=True).click()
+    page.get_by_text("Complaint status updated successfully.", exact=True).wait_for()
+    page.get_by_label("Status filter").select_option("in_progress")
+    page.get_by_text("No requests match these filters.").wait_for()
+    page.get_by_text("Reset", exact=True).click()
+    page.get_by_role("button", name="Open " + ref).wait_for()
+    page.get_by_text("Insights", exact=True).click()
+    page.get_by_text("Monthly submissions").wait_for()
+    page.get_by_text("Sign out", exact=True).click()
+    page.wait_for_url(URL + "/login?portal=react")
+    page.goto(URL + "/operations")
+    page.wait_for_url(URL + "/login?portal=react")
+
 
 def main():
     app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"})
@@ -80,7 +121,7 @@ def main():
                 browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
                 exercise(browser.new_page(), app)
                 browser.close()
-            print("Citizen browser checks passed")
+            print("Citizen and administrator browser checks passed")
         finally:
             vite.terminate()
             vite.wait()

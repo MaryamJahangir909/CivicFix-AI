@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import "@fontsource-variable/dm-sans/index.css";
+import Operations from "./Operations";
 import City from "./City";
 import { Report, Track } from "./Requests";
 import s from "./styles.module.css";
@@ -96,8 +97,8 @@ function Home() {
             <div className={s.kicker}>About this prototype</div>
             <h2>People decide where requests go.</h2>
             <p>
-              Civnava is a student project. Use fictional details only.
-              Reports stay in this demo and never reach city services.
+              Civnava is a student project. Use fictional details only. Reports
+              stay in this demo and never reach city services.
             </p>
             <Link to="/report" className={s.button}>
               Try the demo <ArrowRight />
@@ -158,7 +159,8 @@ function Layout() {
       <header>
         <div className={s.wrap}>
           <Link to="/" className={s.logo}>
-            <img src="/civnava.svg" alt="" />Civnava
+            <img src="/civnava.svg" alt="" />
+            Civnava
           </Link>
           <button
             className={s.menu}
@@ -178,7 +180,7 @@ function Layout() {
             <NavLink to="/report">Report an issue</NavLink>
             <NavLink to="/track">Track a request</NavLink>
             <Link to="/#about">About</Link>
-            <a href="/login" className={s.staff}>
+            <a href="/login?portal=react" className={s.staff}>
               Staff sign in <ArrowUpRight />
             </a>
           </nav>
@@ -212,6 +214,9 @@ function Layout() {
 }
 createRoot(document.getElementById("root")).render(
   <BrowserRouter>
-    <Layout />
+    <Routes>
+      <Route path="/operations" element={<Operations />} />
+      <Route path="*" element={<Layout />} />
+    </Routes>
   </BrowserRouter>,
 );
