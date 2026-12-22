@@ -1,7 +1,7 @@
 from flask import g, Blueprint, jsonify, request
 
 from backend.services.cases import STATUSES, lock_case, record_assignment, record_status
-from backend.models import db, Complaint, Prediction, Assignment, StatusHistory
+from backend.models import db, Complaint, Prediction, Assignment, StatusHistory, User, AssignmentScope
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 
@@ -55,6 +55,8 @@ def assign_complaint(complaint_id):
         return jsonify({"error": "Complaint not found."}), 404
 
     agency = agency.strip().upper()
+    if len(agency) > 50 or not agency.isprintable():
+        return jsonify(error="Enter a valid agency of up to 50 characters."), 400
 
     try:
         record_assignment(complaint, g.admin, agency)
@@ -92,6 +94,9 @@ def update_complaint_status(complaint_id):
     if complaint is None:
         return jsonify({"error": "Complaint not found."}), 404
 
+    note = data.get("note")
+    if note is not None and (not isinstance(note, str) or len(note) > 4000 or "\x00" in note):
+        return jsonify(error="Enter a text note of up to 4000 characters."), 400
     old_status = complaint.status
 
     try:
@@ -116,13 +121,23 @@ def get_complaint_history(complaint_id):
     if complaint is None:
         return jsonify({"error": "Complaint not found."}), 404
 
-    history_records = StatusHistory.query.filter_by(
-        complaint_id=complaint.id
-    ).order_by(StatusHistory.changed_at.asc()).all()
+    from sqlalchemy.orm import aliased
 
-    assignment_records = Assignment.query.filter_by(
-        complaint_id=complaint.id
-    ).order_by(Assignment.assigned_at.asc()).all()
+    worker = aliased(User)
+    history_records = db.session.execute(
+        db.select(StatusHistory, User.username)
+        .outerjoin(User, User.id == StatusHistory.changed_by)
+        .where(StatusHistory.complaint_id == complaint.id)
+        .order_by(StatusHistory.changed_at, StatusHistory.id)
+    ).all()
+    assignment_records = db.session.execute(
+        db.select(Assignment, User.username, worker.username)
+        .outerjoin(User, User.id == Assignment.assigned_by)
+        .outerjoin(AssignmentScope, AssignmentScope.assignment_id == Assignment.id)
+        .outerjoin(worker, worker.id == AssignmentScope.staff_id)
+        .where(Assignment.complaint_id == complaint.id)
+        .order_by(Assignment.assigned_at, Assignment.id)
+    ).all()
 
     return jsonify({
         "complaint_id": complaint.id,
@@ -132,17 +147,20 @@ def get_complaint_history(complaint_id):
             {
                 "old_status": item.old_status,
                 "new_status": item.new_status,
+                "changed_by": actor,
                 "note": item.note,
                 "changed_at": item.changed_at.isoformat()
             }
-            for item in history_records
+            for item, actor in history_records
         ],
         "assignments": [
             {
+                "assigned_by": actor,
+                "assigned_to": member,
                 "agency": item.agency,
                 "assigned_at": item.assigned_at.isoformat()
             }
-            for item in assignment_records
+            for item, actor, member in assignment_records
         ]
     }), 200
 

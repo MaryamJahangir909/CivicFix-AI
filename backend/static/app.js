@@ -89,7 +89,12 @@ document.getElementById("trackButton").addEventListener("click", async function 
             "Reference: " + data.reference_number,
             "Type: " + data.complaint_type,
             "Status: " + data.status,
-            "Recommended agency: " + (data.prediction?.recommended_agency || "Human review required")
+            "Initial recommendation: " + (data.prediction?.recommended_agency || "Human review required"),
+            "Submitted · " + new Date(data.created_at).toLocaleString(),
+            ...(data.status_history || []).map(change =>
+                change.status.replaceAll("_", " ") +
+                (change.changed_at ? " · " + new Date(change.changed_at).toLocaleString() : "")
+            )
         ]);
     } catch (error) {
         showMessage(trackingResult, "danger", error.message);

@@ -409,3 +409,41 @@ def test_department_routing_and_revocation(client, same_department):
         db.session.get(Department, ops_id).active = False
         db.session.commit()
     assert worker.get("/team").location == "/login"
+
+
+def test_public_validation(client):
+    for prefix in ("/api", "/api/v1"):
+        for path in ("/predict", "/complaints"):
+            for invalid in ({"complaint_type": []}, {"borough": 1}, {"description": "a\x00b"},
+                            {"descriptor": "x" * 256}, {"complaint_type": "ß" * 80}):
+                result = client.post(prefix + path, json={"complaint_type": "ENCAMPMENT", **invalid})
+                assert result.status_code == 400 and result.json["error"]
+    large = client.post("/api/v1/complaints", json={"description": "x" * 66000})
+    assert large.status_code == 413 and large.is_json
+    from backend.models import Complaint
+    with client.application.app_context():
+        assert Complaint.query.count() == 0
+
+
+def test_v1_public_timeline_and_private_actors(client):
+    login_admin(client)
+    record = client.post("/api/v1/complaints", json={
+        "complaint_type": "ENCAMPMENT", "description": "Private text", "status": "resolved"
+    }).json
+    assert record["status"] == "submitted"
+    path = f"/api/admin/complaints/{record['complaint_id']}"
+    assert client.patch(path + "/assign", json={"agency": "OPS"}).status_code == 200
+    for status in ("under_review", "in_progress"):
+        assert client.patch(path + "/status", json={"status": status, "note": "Private"}).status_code == 200
+    history = client.get(path + "/history").json
+    assert history["assignments"][0]["assigned_by"] == "admin"
+    assert history["status_history"][0]["changed_by"] == "admin"
+    guest = client.application.test_client()
+    assert guest.get(path + "/history").status_code == 401
+    for prefix in ("/api", "/api/v1"):
+        result = guest.get(prefix + "/complaints/track/" + record["reference_number"].lower())
+        assert result.headers["Cache-Control"] == "no-store"
+        assert b"Private" not in result.data and b"admin" not in result.data
+        changes = result.json["status_history"]
+        assert [item["status"] for item in changes] == ["under_review", "in_progress"]
+        assert all(set(item) == {"status", "changed_at"} for item in changes)

@@ -71,7 +71,7 @@
                             </label>
                             <input type="text"
                                 class="form-control"
-                                id="complaint_type"
+                                id="complaint_type" maxlength="150"
                                 required
                                 placeholder="e.g. HEAT/HOT WATER">
                         </div>
@@ -80,7 +80,7 @@
                             <label class="form-label" for="descriptor">Descriptor</label>
                             <input type="text"
                                 class="form-control"
-                                id="descriptor"
+                                id="descriptor" maxlength="255"
                                 placeholder="e.g. NO HEAT">
                         </div>
 
@@ -88,7 +88,7 @@
                             <label class="form-label" for="location_type">Location Type</label>
                             <input type="text"
                                 class="form-control"
-                                id="location_type"
+                                id="location_type" maxlength="100"
                                 placeholder="e.g. RESIDENTIAL BUILDING">
                         </div>
 
@@ -96,7 +96,7 @@
                             <label class="form-label" for="borough">Borough</label>
                             <input type="text"
                                 class="form-control"
-                                id="borough"
+                                id="borough" maxlength="100"
                                 placeholder="e.g. BROOKLYN">
                         </div>
 
@@ -106,9 +106,9 @@
                             </label>
                             <textarea
                                 class="form-control"
-                                id="description"
+                                id="description" maxlength="4000"
                                 rows="4"
-                                placeholder="Provide additional information about the issue..."></textarea>
+                                placeholder="Describe the issue. Leave out names and contact details."></textarea>
                         </div>
 
                     </div>
@@ -163,9 +163,9 @@
 
                 <input
                     type="text"
-                    id="referenceInput"
+                    id="referenceInput" maxlength="30"
                     class="form-control mb-3"
-                    placeholder="CF-YYYYMMDD-XXXXXXXX">
+                    placeholder="Paste your saved reference">
 
                 <button
                     class="btn track-request-btn w-100"

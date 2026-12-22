@@ -44,3 +44,5 @@ See the [architecture and migration plan](docs/migration.md) for the API invento
 ## PostgreSQL rehearsal
 
 The [Phase 2 rehearsal guide](docs/postgresql.md) covers the isolated SQLite backup, PostgreSQL migration, restore drill and API checks. SQLite remains the default for the local demo. The rehearsal creates its own temporary databases and never needs a copy of your records.
+
+See the [citizen API guide](docs/citizen-api.md) for versioned endpoints, limits and tracking privacy.

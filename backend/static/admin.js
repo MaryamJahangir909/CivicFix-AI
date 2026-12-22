@@ -325,12 +325,13 @@ async function viewComplaintHistory(complaintId) {
 
                 const heading = document.createElement("h6");
                 heading.textContent =
-                    `${item.old_status.replaceAll("_", " ").toUpperCase()} → ` +
+                    `${(item.old_status || "Unknown").replaceAll("_", " ").toUpperCase()} → ` +
                     `${item.new_status.replaceAll("_", " ").toUpperCase()}`;
 
                 const date = document.createElement("small");
                 date.className = "text-muted d-block mb-2";
-                date.textContent = new Date(item.changed_at).toLocaleString();
+                date.textContent = new Date(item.changed_at).toLocaleString() +
+                    " · " + (item.changed_by || "Actor not recorded");
 
                 const note = document.createElement("p");
                 note.className = "mb-0";
@@ -352,12 +353,13 @@ async function viewComplaintHistory(complaintId) {
                 card.className = "border rounded p-3 mb-2";
 
                 const agency = document.createElement("h6");
-                agency.textContent = item.agency;
+                agency.textContent = item.agency + (item.assigned_to ? " → " + item.assigned_to : "");
 
                 const date = document.createElement("small");
                 date.className = "text-muted";
                 date.textContent =
-                    "Assigned: " + new Date(item.assigned_at).toLocaleString();
+                    new Date(item.assigned_at).toLocaleString() +
+                    " · " + (item.assigned_by || "Actor not recorded");
 
                 card.append(agency, date);
                 assignments.appendChild(card);
