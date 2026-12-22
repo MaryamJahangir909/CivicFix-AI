@@ -273,7 +273,7 @@ def login_admin(client):
 
 def test_workspace_requires_login(client):
     assert client.get("/admin").location == "/login"
-    for path in ("dashboard", "complaints", "complaints/1/history"):
+    for path in ("dashboard", "operations", "complaints", "complaints/1/history"):
         assert client.get("/api/admin/" + path).status_code == 401
     for action in ("assign", "status"):
         assert client.patch("/api/admin/complaints/1/" + action).status_code == 401
@@ -361,6 +361,8 @@ def test_department_routing_and_revocation(client, same_department):
 
     lead, worker, peer = map(sign_in, ("lead", "worker", "peer"))
     assert lead.get("/api/admin/dashboard").status_code == 403
+    assert lead.get("/api/admin/operations").status_code == 403
+    assert worker.get("/api/admin/operations").status_code == 403
     assert worker.get("/admin").status_code == 403
     assert lead.post("/team/departments", data={"code":"AB", "name":"Other"}).status_code == 403
     record = client.post("/api/complaints", json={"complaint_type":"ENCAMPMENT"}).json
@@ -447,3 +449,37 @@ def test_v1_public_timeline_and_private_actors(client):
         changes = result.json["status_history"]
         assert [item["status"] for item in changes] == ["under_review", "in_progress"]
         assert all(set(item) == {"status", "changed_at"} for item in changes)
+
+
+def test_operations_filters_and_latest_assignment(client):
+    login_admin(client)
+    path = "/api/admin/operations"
+    assert client.get(path).json["total"] == 0
+    for invalid in ("days=2", "page=-1", "page=no", "status=bad", "queue=bad"):
+        assert client.get(path + "?" + invalid).status_code == 400
+    record = client.post("/api/complaints", json={"complaint_type": "ENCAMPMENT",
+                         "borough": "QUEENS", "description": "private"}).json
+    cid = record["complaint_id"]
+    response = client.get(path + "?days=7&queue=review&q=camp")
+    assert response.cache_control.no_store and response.json["csrf"] == csrf(client)
+    assert response.json["review"] == response.json["unassigned"] == 1
+    assert response.json["boroughs"] == {"QUEENS": 1}
+    assert response.json["months"][0]["count"] == 1
+    assert b"private" not in response.data
+    assert client.get(path + "?q=%25").json["total"] == 0
+    assert client.get(path + "?page=2").json["requests"] == []
+    admin = f"/api/admin/complaints/{cid}"
+    assert client.patch(admin + "/assign", json={"agency": "OLD"}).status_code == 200
+    assert client.get(path).json["workload"] == {"Agency · OLD": 1}
+    assert client.post("/team/departments", data={"name": "Operations", "code": "OPS"}).status_code == 303
+    dep = client.get(path).json["departments"][0]
+    routed = client.post(f"/team/cases/{cid}", data={"action": "route", "department": dep["id"]},
+                         headers={"Accept": "application/json"})
+    assert routed.json["message"] == "Routed to OPS."
+    data = client.get(path + "?department=OPS&queue=pending&category=ENCAMPMENT").json
+    assert data["workload"] == {"OPS": 1}
+    assert data["total"] == 1 and data["unassigned"] == 0
+    assert client.get(path + "?queue=unassigned").json["total"] == 0
+    assert client.patch(admin + "/status", json={"status": "resolved"}).status_code == 200
+    assert client.get(path).json["workload"] == {}
+    assert client.get(path + "?status=resolved").json["review"] == 1

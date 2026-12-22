@@ -97,5 +97,7 @@ def decide(case_id):
         else:
             abort(400)
     db.session.commit()
+    if request.accept_mimetypes.best == "application/json":
+        return {"message": message}
     flash(message)
     return redirect("/team", 303)

@@ -82,7 +82,8 @@ def login():
     session.clear()
     session.permanent = True
     session.update(uid=user.id, csrf=secrets.token_urlsafe(32))
-    return redirect("/team" if team_login else "/admin", 303)
+    destination = "/operations" if request.args.get("portal") == "react" else "/admin"
+    return redirect("/team" if team_login else destination, 303)
 
 
 @auth.post("/logout")
@@ -90,4 +91,4 @@ def logout():
     if not valid_token():
         return "Invalid request token.", 403
     session.clear()
-    return redirect("/login", 303)
+    return redirect("/login?portal=react" if request.args.get("portal") == "react" else "/login", 303)

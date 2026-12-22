@@ -1,4 +1,6 @@
-from flask import g, Blueprint, jsonify, request
+from flask import g, Blueprint, jsonify, request, session
+
+from backend.services.operations import operations
 
 from backend.services.cases import STATUSES, lock_case, record_assignment, record_status
 from backend.models import db, Complaint, Prediction, Assignment, StatusHistory, User, AssignmentScope
@@ -143,6 +145,10 @@ def get_complaint_history(complaint_id):
         "complaint_id": complaint.id,
         "reference_number": complaint.reference_number,
         "current_status": complaint.status,
+        "description": complaint.description,
+        "descriptor": complaint.descriptor,
+        "location_type": complaint.location_type,
+        "model_version": complaint.prediction.model_version if complaint.prediction else None,
         "status_history": [
             {
                 "old_status": item.old_status,
@@ -194,3 +200,12 @@ def admin_dashboard():
         },
         "human_review_count": human_review_count
     }), 200
+
+
+@admin_bp.get("/operations")
+def operations_overview():
+    try:
+        result = operations(request.args)
+    except ValueError:
+        return jsonify(error="Check the dashboard filters and page number."), 400
+    return jsonify(**result, username=g.admin.username, csrf=session["csrf"])
