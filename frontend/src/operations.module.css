@@ -587,3 +587,32 @@
     width: 100%;
   }
 }
+
+@media (min-width: 931px) and (max-height: 740px) {
+  .app header {
+    padding-block: 13px;
+  }
+  .body {
+    padding-top: 18px;
+  }
+  .app h1 {
+    font-size: 30px;
+  }
+  .filters {
+    margin: 14px 0 10px;
+  }
+  .metrics section,
+  .card {
+    padding-block: 14px;
+  }
+  .metrics strong {
+    font-size: 30px;
+    margin-top: 4px;
+  }
+  .info {
+    margin: 10px 0 14px;
+  }
+  .bars {
+    margin-top: 14px;
+  }
+}

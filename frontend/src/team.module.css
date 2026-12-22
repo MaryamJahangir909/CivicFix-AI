@@ -244,3 +244,18 @@
     border-color: var(--border);
   }
 }
+
+@media (min-width: 931px) and (max-height: 740px) {
+  .directory,
+  .split {
+    margin-top: 14px;
+  }
+  .directory,
+  .list,
+  .detail {
+    padding: 16px 20px;
+  }
+  .tags {
+    margin-top: 9px;
+  }
+}

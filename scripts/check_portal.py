@@ -56,6 +56,16 @@ def exercise(page, app):
     page.get_by_label("Menu").click()
     page.get_by_text("Staff sign in").click()
     page.wait_for_selector("#username")
+    page.evaluate("document.fonts.ready")
+    for width, height in [(320, 640), (390, 780), (1280, 600), (1366, 610), (1440, 900)]:
+        page.set_viewport_size({"width": width, "height": height})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+        if width >= 1280:
+            assert page.evaluate("document.documentElement.scrollHeight <= innerHeight"), height
+    page.locator("#username").focus()
+    assert page.locator("#username").evaluate("el => getComputedStyle(el).outlineStyle") == "none"
+    assert page.locator("#username").evaluate(
+        "el => getComputedStyle(el.parentElement).outlineStyle") == "solid"
     page.set_viewport_size({"width": 1366, "height": 850})
     page.get_by_role("button", name="Show password").click()
     assert page.locator("#password").get_attribute("type") == "text"
