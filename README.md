@@ -1,5 +1,7 @@
 # CivicFix AI
 
+[React citizen portal setup and browser checks](frontend/README.md)
+
 A local prototype for reporting civic issues, reviewing agency suggestions and tracking service requests. A citizen saves a reference number. A staff member decides where the request goes and records progress.
 
 **Use synthetic examples only.** The workspace requires an enabled system administrator. See [local administrator setup](docs/staff-access.md). Keep the server on localhost. This is a demonstration using historical NYC 311 assignments, with no connection to municipal dispatch.
