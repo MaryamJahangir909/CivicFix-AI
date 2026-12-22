@@ -15,7 +15,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
-  Users,
+  Home,
 } from "lucide-react";
 import CaseDialog from "./CaseDialog";
 import { adminRequest, dateTime, display } from "./operationsApi";
@@ -196,7 +196,7 @@ export default function Operations() {
   return (
     <div className={s.app}>
       <aside>
-        <a href="/" className={s.brand}>
+        <a href="/operations" className={s.brand}>
           <img width="38" height="38" src="/civnava.svg" alt="" />
           Civnava
         </a>
@@ -223,9 +223,9 @@ export default function Operations() {
           </a>
         </nav>
         <div className={s.bottom}>
-          <a href="/admin">
-            <Users />
-            Classic dashboard
+          <a href="/">
+            <Home />
+            Citizen portal
           </a>
           <form method="post" action="/logout?portal=react">
             <input type="hidden" name="csrf" value={data.csrf} />

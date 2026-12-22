@@ -26,7 +26,7 @@ Open http://127.0.0.1:5173/ for React. The original portal remains on port 5000.
 
 ## Administrator workspace
 
-Open [Staff sign in](http://127.0.0.1:5173/login?portal=react) and choose System administration with an enabled administrator account. The dashboard at /operations uses the existing signed session and CSRF protection. The original /admin dashboard remains available. Department managers and staff choose Department and staff and continue to /team.
+Open [Staff sign in](http://127.0.0.1:5173/login?portal=react) and choose System administration with an enabled administrator account. The dashboard at /operations uses the existing signed session and CSRF protection. On the React origin, /admin redirects to /operations so department links and older bookmarks return to the React dashboard. The administrator logo returns to Overview. Use Citizen portal to open the public home page. The original Flask dashboard remains available at http://127.0.0.1:5000/admin. Department managers and staff choose Department and staff and continue to /team.
 
 - Overview groups the filtered requests by current status. Pending combines submitted and under review. Flags refer to human review at intake and can include closed cases.
 - Open workload counts the latest assignment on each unresolved, non-rejected request. Agency labels without a department scope are marked separately. A model suggestion alone leaves the case unassigned.
@@ -49,4 +49,4 @@ This launches an in-memory SQLite app and Vite preview. It checks desktop and ph
 
 ## Scope
 
-The form options are a snapshot of the categorical encoder in civicfix_model.joblib, including the explicit ENCAMPMENT review option. Refresh the choices when the model changes. The original routing limitations still apply. The reference stays out of the page address, but the API uses a tracking URL. Protect server logs. The Vite server is for local development only. Deployment needs an HTTPS reverse proxy that routes Flask paths before falling back to the React index for client routes.
+The form options are a snapshot of the categorical encoder in civicfix_model.joblib, including the explicit ENCAMPMENT review option. Refresh the choices when the model changes. The original routing limitations still apply. The reference stays out of the page address, but the API uses a tracking URL. Protect server logs. The Vite server is for local development only. Deployment needs an HTTPS reverse proxy that routes Flask paths (excluding /admin on the React origin) before falling back to the React index for client routes.

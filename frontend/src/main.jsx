@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
   Link,
+  Navigate,
   NavLink,
   Route,
   Routes,
@@ -215,6 +216,7 @@ function Layout() {
 createRoot(document.getElementById("root")).render(
   <BrowserRouter>
     <Routes>
+      <Route path="/admin" element={<Navigate to="/operations" replace />} />
       <Route path="/operations" element={<Operations />} />
       <Route path="*" element={<Layout />} />
     </Routes>

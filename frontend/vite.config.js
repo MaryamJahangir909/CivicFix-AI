@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 
 const proxy = Object.fromEntries(
-  ["/api/", "/login", "/logout", "/admin", "/team", "/static/"].map((path) => [
+  ["/api/", "/login", "/logout", "/team", "/static/"].map((path) => [
     path,
     "http://127.0.0.1:5000",
   ]),
