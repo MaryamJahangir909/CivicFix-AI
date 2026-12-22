@@ -85,7 +85,6 @@
 .secondary,
 .shell footer .wrap,
 .kicker,
-.icon,
 .notice {
   display: flex;
   align-items: center;
@@ -140,7 +139,7 @@
   position: relative;
 }
 .intro {
-  padding: clamp(68px, 7.6vw, 120px) 0;
+  padding: clamp(54px, 6vw, 96px) 0;
   position: relative;
   z-index: 1;
   width: 54%;
@@ -213,34 +212,6 @@
 .staff:hover {
   background: #e1f1ec;
 }
-.steps {
-  padding: 70px 0 90px;
-}
-.grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5%;
-  margin-top: 44px;
-}
-.icon {
-  color: var(--teal);
-  gap: 15px;
-  font-weight: 700;
-  font-size: 14px;
-}
-.icon svg {
-  width: 47px;
-  height: 47px;
-  padding: 11px;
-  border-radius: 12px;
-  background: #e2f3ef;
-}
-.icon:after {
-  content: "";
-  height: 1px;
-  background: var(--line);
-  flex: 1;
-}
 .columns {
   display: grid;
   grid-template-columns: 2fr 3fr;
@@ -249,18 +220,10 @@
 .columns > * {
   min-width: 0;
 }
-.about,
 .workspace {
   background: var(--paper);
   padding: 80px 0;
 }
-.about h3 {
-  margin-top: 28px;
-}
-.about h3:first-child {
-  margin-top: 0;
-}
-.about .button,
 .panel .button {
   margin-top: 24px;
 }
@@ -464,20 +427,15 @@
     margin: -10px -6% 0 auto;
     right: 0;
   }
-  .grid,
   .columns,
   .workspace .columns {
     grid-template-columns: 1fr;
     gap: 32px;
   }
-  .steps,
-  .about,
   .workspace {
     padding: 44px 0;
   }
-  .grid {
-    margin-top: 28px;
-  }
+
   .shell footer .wrap {
     flex-direction: column;
     align-items: start;
@@ -511,5 +469,30 @@
   }
   .workspace h1 {
     font-size: 36px;
+  }
+}
+
+@media (min-width: 851px) and (max-height: 740px) {
+  .shell header .wrap {
+    height: 70px;
+  }
+  .intro {
+    padding: clamp(44px, 9vh, 68px) 0;
+  }
+  .intro h1 {
+    font-size: clamp(40px, min(5vw, 10.6vh), 72px);
+  }
+  .city {
+    width: min(62%, 113vh);
+  }
+}
+@media (min-width: 851px) and (max-width: 1120px) {
+  .shell nav {
+    gap: clamp(12px, 1.4vw, 16px);
+    font-size: 14px;
+  }
+  .staff {
+    margin-left: 0;
+    padding: 10px;
   }
 }

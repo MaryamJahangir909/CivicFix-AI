@@ -26,7 +26,18 @@ def exercise(page, app):
             page.evaluate("document.fonts.ready")
             assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, path)
 
-    page.goto(URL + "/report")
+    # The examples are public and must never create a request.
+    page.goto(URL + "/")
+    page.get_by_text("Agency suggested", exact=True).wait_for()
+    page.get_by_role("button", name="Encampment").click()
+    page.get_by_text("Human review required", exact=True).wait_for()
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    page.get_by_role("link", name="Data & privacy").click()
+    assert page.locator("#privacy").evaluate("el => el.open")
+    with app.app_context():
+        assert Complaint.query.count() == 0
+    page.get_by_role("link", name="Report an issue").last.click()
+    page.wait_for_url(URL + "/report")
     page.locator("form button").click()
     assert page.locator(":invalid").count() > 0
     fields = dict(complaint_type="ENCAMPMENT", borough="MANHATTAN", location_type="STREET/SIDEWALK")
