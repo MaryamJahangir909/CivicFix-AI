@@ -376,9 +376,21 @@ def test_department_routing_and_revocation(client, same_department):
     assert client.post(path, data={"action":"route", "department":ops_id}).status_code == 303
     assert ref in lead.get("/team").data
     assert ref not in worker.get("/team").data
+    api = "/api/v1/team"
+    assert worker.get(api).json["total"] == 0
+    assert lead.get(api + "?status=waiting").json["total"] == 1
+    assert lead.get(api + "?q=camp").json["requests"][0]["id"] == cid
+    assert {e["username"] for e in lead.get(api).json["employees"]} == {"worker", "peer"}
+    assert lead.post(api + "/departments", data={"code":"XY","name":"Other"}).status_code == 403
+    assert lead.post(api + "/cases/" + str(cid), data={"action":"delegate","member":ids["other"]}).status_code == 400
     assert lead.post(path, data={"action":"delegate", "member":ids["other"]}).status_code == 400
     assert lead.post(path, data={"action":"delegate", "member":ids["worker"]}).status_code == 303
     assert ref in worker.get("/team").data
+    mine = worker.get(api).json
+    assert mine["requests"][0]["staff_id"] == ids["worker"]
+    assert not mine["employees"] and not mine["departments"]
+    assert peer.get(api + "?q=camp").json["counts"]["all"] == 0
+    assert peer.post(api + "/cases/" + str(cid), data=status).status_code == 404
     assert worker.post(path, data={"action":"delegate", "member":ids["peer"]}).status_code == 403
     assert peer.post(path, data=status).status_code == 404
     assert worker.post(path, data=status).status_code == 303
@@ -405,6 +417,8 @@ def test_department_routing_and_revocation(client, same_department):
         return
     assert client.post(path, data={"action":"route", "department":road_id}).status_code == 303
     for browser in (lead, worker):
+        assert browser.get(api).json["total"] == 0
+        assert browser.post(api + "/cases/" + str(cid), data=status).status_code == 404
         assert ref not in browser.get("/team").data
         assert browser.post(path, data=status).status_code == 404
     with client.application.app_context():
@@ -483,3 +497,29 @@ def test_operations_filters_and_latest_assignment(client):
     assert client.patch(admin + "/status", json={"status": "resolved"}).status_code == 200
     assert client.get(path).json["workload"] == {}
     assert client.get(path + "?status=resolved").json["review"] == 1
+
+
+def test_react_session_and_team_api(client):
+    path = "/api/v1/session"
+    queue = "/api/v1/team"
+    assert client.get(queue).status_code == 401
+    anonymous = client.get(path)
+    assert anonymous.cache_control.no_store and anonymous.json["role"] is None
+    assert client.post(path, data={"username":"admin"}).status_code == 403
+    login_admin(client)
+    token = client.environ_base.pop("HTTP_X_CSRF_TOKEN")
+    assert client.post("/logout", data={"csrf":token}).status_code == 303
+    initial = client.get(path).json["csrf"]
+    result = client.post(path, data={"username":"admin", "password":"temporary administrator fixture",
+                                     "csrf":initial, "workspace":"team"})
+    assert result.json["role"] == "system_admin" and result.json["csrf"] != initial
+    assert client.get(path).json["username"] == "admin"
+    assert client.post(queue + "/departments", data={"csrf":initial}).status_code == 403
+    create = {"csrf":result.json["csrf"], "code":"OPS","name":"Operations"}
+    assert client.post(queue + "/departments", data=create).status_code == 201
+    assert client.post(queue + "/departments", data=create).status_code == 409
+    response = client.get(queue)
+    assert response.cache_control.no_store and response.json["departments"][0]["code"] == "OPS"
+    assert client.get(queue + "?page=abc").status_code == 400
+    assert client.post("/logout", data={"csrf":result.json["csrf"]}).status_code == 303
+    assert client.get(queue).status_code == 401

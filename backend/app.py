@@ -7,7 +7,7 @@ from backend.models import db
 from backend.routes.citizens import citizens
 from backend.predictor import predict_agency
 from backend.routes.admin import admin_bp
-from backend.routes.team import team
+from backend.routes.team import team, team_api
 
 
 def create_app(overrides=None):
@@ -27,6 +27,7 @@ def create_app(overrides=None):
     install_auth(app)
     app.register_blueprint(admin_bp)
     app.register_blueprint(team)
+    app.register_blueprint(team_api)
     db.init_app(app)
     Migrate(app, db)
 

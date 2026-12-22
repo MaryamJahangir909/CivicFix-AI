@@ -1,14 +1,44 @@
 """Explicit team routing. Never use free-text agency labels for authorization."""
 import re
 
-from flask import Blueprint, abort, flash, g, redirect, render_template, request
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, session
 from sqlalchemy.exc import IntegrityError
+from werkzeug.exceptions import HTTPException
+
+from backend.services.workspace import queue_page
 
 from backend.models import AssignmentScope, Complaint, Department, StaffAccess, User, db
 from backend.services.cases import (STATUSES, latest_assignment_id, lock_case,
                                     record_assignment, record_status, team_cases)
 
 team = Blueprint("team", __name__, url_prefix="/team")
+team_api = Blueprint("team_api", __name__, url_prefix="/api/v1/team")
+
+
+@team_api.errorhandler(HTTPException)
+def api_error(error):
+    messages = {400: "Check the selection and try again.",
+                403: "This action is unavailable for your role.",
+                404: "This request is no longer in your queue.",
+                409: "Department code already in use."}
+    return {"error": messages.get(error.code, "Request failed.")}, error.code
+
+
+@team_api.get("")
+def workspace():
+    actor = g.admin
+    access = actor.staff_access
+    lead = actor.role == "department_admin"
+    system = actor.role == "system_admin"
+    departments = db.session.scalars(db.select(Department).order_by(Department.code)) if system else []
+    employees = db.session.execute(members(access.department_id)).mappings() if lead else []
+    return dict(
+        role=actor.role, username=actor.username, csrf=session["csrf"],
+        department=None if system else access.department.name,
+        departments=[dict(id=d.id, code=d.code, name=d.name, active=d.active) for d in departments],
+        employees=[dict(e) for e in employees], statuses=STATUSES,
+        **queue_page(actor, request.args),
+    )
 
 
 def members(department_id):
@@ -38,24 +68,32 @@ def queue():
                            codes={d.id: d.code for d in departments})
 
 
+@team_api.post("/departments")
 @team.post("/departments")
 def manage():
     if g.admin.role != "system_admin":
         abort(403)
     code = request.form.get("code", "").strip().upper()
     name = request.form.get("name", "").strip()
-    if not re.fullmatch(r"[A-Z][A-Z0-9_-]{1,49}", code) or not 1 <= len(name) <= 150:
+    if not re.fullmatch(r"[A-Z][A-Z0-9_-]{1,49}", code) or not 1 <= len(name) <= 150 or not name.isprintable():
+        if request.blueprint == "team_api":
+            abort(400)
         return "Enter a valid department code and name.", 400
     db.session.add(Department(code=code, name=name))
     try:
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
+        if request.blueprint == "team_api":
+            abort(409)
         return "Department code already in use.", 409
+    if request.blueprint == "team_api":
+        return {"message": f"Created {code}."}, 201
     flash("Department created.")
     return redirect("/team", 303)
 
 
+@team_api.post("/cases/<int:case_id>")
 @team.post("/cases/<int:case_id>")
 def decide(case_id):
     actor = g.admin
@@ -97,7 +135,7 @@ def decide(case_id):
         else:
             abort(400)
     db.session.commit()
-    if request.accept_mimetypes.best == "application/json":
+    if request.blueprint == "team_api" or request.accept_mimetypes.best == "application/json":
         return {"message": message}
     flash(message)
     return redirect("/team", 303)
