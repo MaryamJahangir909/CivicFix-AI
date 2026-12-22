@@ -321,7 +321,9 @@ def test_department_user_cannot_open_global_dashboard(client):
     assert client.get("/admin").location == "/login"
 
 
-def test_department_routing_and_revocation(client):
+@pytest.mark.parametrize("same_department", [False, True], ids=["transfer", "return-to-queue"])
+def test_department_routing_and_revocation(client, same_department):
+    from backend.models import Assignment
     from backend.models import Department, StaffAccess, User
     from backend.services.identity import set_password
 
@@ -379,6 +381,26 @@ def test_department_routing_and_revocation(client):
     assert peer.post(path, data=status).status_code == 404
     assert worker.post(path, data=status).status_code == 303
     assert client.get("/api/complaints/track/"+ref.decode()).json["status"] == "in_progress"
+    if same_department:
+        route = {"action": "route", "department": ops_id}
+        assert client.post(path, data=route).status_code == 303
+        assert ref in lead.get("/team").data
+        assert ref not in worker.get("/team").data
+        assert worker.post(path, data={"action": "status", "status": "resolved"}).status_code == 404
+        assert client.get("/api/complaints/track/"+ref.decode()).json["status"] == "in_progress"
+        assert client.post(path, data=route).status_code == 303
+        with client.application.app_context():
+            # Free-text agency, OPS, worker, then back to OPS. Ignore the retry.
+            assert Assignment.query.filter_by(complaint_id=cid).count() == 4
+        assert b"Already routed to OPS" in client.get("/team").data
+        assert b"Current department: OPS" in client.get("/team").data
+        delegate = {"action": "delegate", "member": ids["worker"]}
+        assert lead.post(path, data=delegate).status_code == 303
+        assert lead.post(path, data=delegate).status_code == 303
+        with client.application.app_context():
+            assert Assignment.query.filter_by(complaint_id=cid).count() == 5
+        assert ref in worker.get("/team").data
+        return
     assert client.post(path, data={"action":"route", "department":road_id}).status_code == 303
     for browser in (lead, worker):
         assert ref not in browser.get("/team").data

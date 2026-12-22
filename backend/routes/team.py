@@ -4,8 +4,9 @@ import re
 from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from sqlalchemy.exc import IntegrityError
 
-from backend.models import Complaint, Department, StaffAccess, User, db
-from backend.services.cases import STATUSES, lock_case, record_assignment, record_status, team_cases
+from backend.models import AssignmentScope, Complaint, Department, StaffAccess, User, db
+from backend.services.cases import (STATUSES, latest_assignment_id, lock_case,
+                                    record_assignment, record_status, team_cases)
 
 team = Blueprint("team", __name__, url_prefix="/team")
 
@@ -23,13 +24,18 @@ def queue():
     departments, employees = [], []
     if actor.role == "system_admin":
         departments = db.session.scalars(db.select(Department).order_by(Department.code)).all()
-        cases = db.session.execute(db.select(Complaint, db.null()).order_by(Complaint.id.desc())).all()
+        cases = db.session.execute(
+            db.select(Complaint, AssignmentScope)
+            .outerjoin(AssignmentScope, AssignmentScope.assignment_id == latest_assignment_id())
+            .order_by(Complaint.id.desc())
+        ).all()
     else:
         cases = db.session.execute(team_cases(actor).order_by(Complaint.id.desc())).all()
         if actor.role == "department_admin":
             employees = db.session.execute(members(actor.staff_access.department_id)).all()
     return render_template("team.html", cases=cases, departments=departments,
-                           employees=employees, statuses=STATUSES)
+                           employees=employees, statuses=STATUSES,
+                           codes={d.id: d.code for d in departments})
 
 
 @team.post("/departments")
@@ -61,7 +67,8 @@ def decide(case_id):
         case = lock_case(case_id)
         if not case:
             abort(404)
-        record_assignment(case, actor, department.code, department)
+        changed = record_assignment(case, actor, department.code, department)
+        message = f"Routed to {department.code}." if changed else f"Already routed to {department.code}."
     else:
         # Check visibility before locking, then recheck after any concurrent handoff.
         visible = team_cases(actor).where(Complaint.id == case_id)
@@ -75,16 +82,20 @@ def decide(case_id):
                 abort(403)
             department = actor.staff_access.department
             member = request.form.get("member", type=int)
-            if not member or not db.session.scalar(members(department.id).where(User.id == member)):
+            username = db.session.scalar(members(department.id).where(User.id == member)
+                                         .with_only_columns(User.username))
+            if not username:
                 abort(400)
-            record_assignment(case, actor, department.code, department, member)
+            changed = record_assignment(case, actor, department.code, department, member)
+            message = f"Assigned to {username}." if changed else f"Already assigned to {username}."
         elif action == "status":
             status = request.form.get("status")
             if status not in STATUSES:
                 abort(400)
             record_status(case, actor, status)
+            message = f"Status updated to {status.replace('_', ' ')}."
         else:
             abort(400)
     db.session.commit()
-    flash("Request updated.")
+    flash(message)
     return redirect("/team", 303)

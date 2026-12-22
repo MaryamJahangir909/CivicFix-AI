@@ -36,7 +36,9 @@
     <div>
       <strong>{{ case.complaint_type }}</strong>
       <p>{{ case.reference_number }} · {{ case.status | replace('_',' ') }}</p>
-      {% if not system %}
+      {% if system %}
+        <p>Current department: {{ codes[scope.department_id] if scope else "None" }}{% if scope and scope.staff_id %} · Staff assigned{% endif %}</p>
+      {% else %}
         <p>{{ case.descriptor or '' }} {{ case.borough or '' }}</p>
         {% if case.description %}<details><summary>Request details</summary>{{ case.description }}</details>{% endif %}
       {% endif %}

@@ -61,3 +61,13 @@ python -m scripts.bootstrap_admin --role staff --department OPS
 4. Transfer the same synthetic case to another department and confirm that the earlier team loses access. Disabling an enrollment or department also removes access on the next request.
 
 The current demo supports creation and routing. Membership provisioning remains a local operator task. In-browser suspension, scoped history, pagination and a full audit of account administration remain future work. Dropping the scope table would lose the routing links.
+
+### Checking reassignment without touching live requests
+
+Run both routing scenarios from the repository root in the activated virtual environment.
+
+```bash
+env -u DATABASE_URL -u TEST_DATABASE_URL python -m pytest -q tests/test_api.py::test_department_routing_and_revocation
+```
+
+The tests use synthetic requests in memory. A transfer removes access from the previous department. Returning a delegated request to the same department keeps it visible to the manager and removes the previous worker's access. The complaint status stays unchanged. Repeating the current department or staff assignment in the team workspace leaves history unchanged. An intervening delegation makes a new department route a real handoff, even if the department code stays the same.
