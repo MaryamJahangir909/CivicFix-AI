@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Staff sign-in | CivicFix AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}">
+</head>
+<body>
+  <header><a href="/">CivicFix <b>AI</b></a><a href="/">Citizen portal</a></header>
+  <main>
+    <section>
+      <p class="label">Operations workspace</p>
+      <h1>Staff sign-in</h1>
+      <p>Use your CivicFix account to review and manage service requests.</p>
+      {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+      <form method="post" action="/login">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <label for="workspace">Workspace</label>
+        <select id="workspace" name="workspace">
+          <option value="admin">System administration</option>
+          <option value="team" {% if request.form.get("workspace") == "team" %}selected{% endif %}>Department and staff</option>
+        </select>
+        <label for="username">Username</label>
+        <input id="username" name="username" required maxlength="80" autocomplete="username">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required maxlength="256" autocomplete="current-password">
+        <button type="submit">Sign in</button>
+      </form>
+      <footer>Reporting an issue? <a href="/">Submit or track a request</a></footer>
+    </section>
+  </main>
+</body>
+</html>

@@ -37,8 +37,26 @@ export FLASK_APP=backend.app:create_app
 python -m flask db upgrade
 python -m flask db check
 python -m flask db downgrade base
-python -m flask db upgrade
+python -m flask db upgrade eff26a105203
 python -m scripts.rehearse_data
+python - <<'PYTHON'
+import os
+import subprocess
+
+from sqlalchemy import create_engine, text
+from scripts.rehearse_data import snapshot
+
+engine = create_engine(os.environ["DATABASE_URL"])
+with engine.connect() as conn:
+    before = snapshot(conn)
+subprocess.run(["python", "-m", "flask", "db", "upgrade"], check=True)
+with engine.connect() as conn:
+    if snapshot(conn) != before:
+        raise RuntimeError("Phase 3 upgrade changed existing records")
+    if conn.scalar(text("SELECT count(*) FROM staff_access")):
+        raise RuntimeError("Unexpected automatic staff enrollment")
+print("Populated Phase 2 upgrade verified")
+PYTHON
 pg_dump -Fc -U civicfix_dev -d civicfix_dev -f "$work/dev.dump"
 PGPASSWORD=$(cat "$work/password") createdb -O civicfix_dev civicfix_restore
 PGPASSWORD=$(cat "$work/password") pg_restore --exit-on-error -d civicfix_restore "$work/dev.dump"
@@ -47,7 +65,7 @@ import psycopg
 from psycopg import sql
 
 with psycopg.connect(dbname="civicfix_dev") as src, psycopg.connect(dbname="civicfix_restore") as dst:
-    for table in ("users", "complaints", "assignments", "predictions", "status_history", "alembic_version"):
+    for table in ("users", "complaints", "assignments", "predictions", "status_history", "departments", "staff_access", "assignment_scope", "alembic_version"):
         query = sql.SQL("SELECT * FROM {} ORDER BY 1").format(sql.Identifier(table))
         if src.execute(query).fetchall() != dst.execute(query).fetchall():
             raise RuntimeError(f"PostgreSQL restore mismatch in {table}")

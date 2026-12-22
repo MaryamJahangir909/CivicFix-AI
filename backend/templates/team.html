@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Department workspace | CivicFix AI</title>
+  <link rel="stylesheet" href="/static/team.css">
+</head>
+<body>
+{% macro token() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
+{% set system = g.admin.role == "system_admin" %}
+<header>
+  <a href="{{ '/admin' if system else '/' }}">CivicFix AI</a>
+  <span>{{ g.admin.username }}</span>
+  <form method="post" action="/logout">{{ token() }}<button>Sign out</button></form>
+</header>
+<main>
+  {% for message in get_flashed_messages() %}<p role="status">{{ message }}</p>{% endfor %}
+  {% if system %}
+    <h1>Departments</h1>
+    <form class="create" method="post" action="/team/departments">
+      {{ token() }}
+      <label>Code <input name="code" placeholder="OPS" required pattern="[A-Za-z][A-Za-z0-9_\-]{1,49}"></label>
+      <label>Department name <input name="name" required maxlength="150"></label>
+      <button>Create department</button>
+    </form>
+    <h2>Route a request</h2>
+    <p>Routing gives the department access and replaces any previous staff assignment. Earlier decisions stay in history.</p>
+    {% if not departments %}<p>Create a department to start routing requests.</p>{% endif %}
+  {% else %}
+    <p>{{ g.admin.staff_access.department.name }}</p>
+    <h1>{{ "My requests" if g.admin.role == "staff" else "Department requests" }}</h1>
+  {% endif %}
+  {% for case, scope in cases %}
+  <article>
+    <div>
+      <strong>{{ case.complaint_type }}</strong>
+      <p>{{ case.reference_number }} · {{ case.status | replace('_',' ') }}</p>
+      {% if system %}
+        <p>Current department: {{ codes[scope.department_id] if scope else "None" }}{% if scope and scope.staff_id %} · Staff assigned{% endif %}</p>
+      {% else %}
+        <p>{{ case.descriptor or '' }} {{ case.borough or '' }}</p>
+        {% if case.description %}<details><summary>Request details</summary>{{ case.description }}</details>{% endif %}
+      {% endif %}
+    </div>
+    {% if system %}
+      {% if departments %}
+      <form method="post" action="/team/cases/{{ case.id }}">
+        {{ token() }}
+        <select name="department" aria-label="Department for {{ case.reference_number }}" required>
+          <option value="">Select department</option>
+          {% for d in departments if d.active %}<option value="{{ d.id }}">{{ d.code }} · {{ d.name }}</option>{% endfor %}
+        </select>
+        <button name="action" value="route">Route</button>
+      </form>
+      {% endif %}
+    {% else %}
+      {% if employees %}
+      <form method="post" action="/team/cases/{{ case.id }}">
+        {{ token() }}
+        <select name="member" aria-label="Staff for {{ case.reference_number }}" required>
+          <option value="">Select staff</option>
+          {% for person in employees %}<option value="{{ person.id }}" {% if scope.staff_id == person.id %}selected{% endif %}>{{ person.username }}</option>{% endfor %}
+        </select>
+        <button name="action" value="delegate">Assign</button>
+      </form>
+      {% endif %}
+      <form method="post" action="/team/cases/{{ case.id }}">
+        {{ token() }}
+        <select name="status" aria-label="Status for {{ case.reference_number }}">
+          {% for value in statuses %}<option value="{{ value }}" {% if value == case.status %}selected{% endif %}>{{ value | replace('_',' ') }}</option>{% endfor %}
+        </select>
+        <button name="action" value="status">Update</button>
+      </form>
+    {% endif %}
+  </article>
+  {% else %}<p>No requests in this queue.</p>{% endfor %}
+</main>
+</body>
+</html>

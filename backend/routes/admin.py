@@ -1,6 +1,7 @@
-from flask import Blueprint, jsonify, request
+from flask import g, Blueprint, jsonify, request
 
-from backend.models import db, Complaint, Prediction, Assignment, StatusHistory
+from backend.services.cases import STATUSES, lock_case, record_assignment, record_status
+from backend.models import db, Complaint, Prediction, Assignment, StatusHistory, User, AssignmentScope
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 
@@ -48,20 +49,17 @@ def assign_complaint(complaint_id):
     if not isinstance(agency, str) or not agency.strip():
         return jsonify({"error": "Agency is required."}), 400
 
-    complaint = db.session.get(Complaint, complaint_id)
+    complaint = lock_case(complaint_id)
 
     if complaint is None:
         return jsonify({"error": "Complaint not found."}), 404
 
     agency = agency.strip().upper()
+    if len(agency) > 50 or not agency.isprintable():
+        return jsonify(error="Enter a valid agency of up to 50 characters."), 400
 
     try:
-        assignment = Assignment(
-            complaint_id=complaint.id,
-            agency=agency
-        )
-
-        db.session.add(assignment)
+        record_assignment(complaint, g.admin, agency)
         db.session.commit()
 
         return jsonify({
@@ -83,40 +81,26 @@ def update_complaint_status(complaint_id):
 
     new_status = data.get("status")
 
-    allowed_statuses = {
-        "submitted",
-        "under_review",
-        "in_progress",
-        "resolved",
-        "rejected"
-    }
-
     if not isinstance(new_status, str):
         return jsonify({"error": "Status must be a string."}), 400
 
     new_status = new_status.strip().lower()
 
-    if new_status not in allowed_statuses:
+    if new_status not in STATUSES:
         return jsonify({"error": "Invalid status."}), 400
 
-    complaint = db.session.get(Complaint, complaint_id)
+    complaint = lock_case(complaint_id)
 
     if complaint is None:
         return jsonify({"error": "Complaint not found."}), 404
 
+    note = data.get("note")
+    if note is not None and (not isinstance(note, str) or len(note) > 4000 or "\x00" in note):
+        return jsonify(error="Enter a text note of up to 4000 characters."), 400
     old_status = complaint.status
 
     try:
-        complaint.status = new_status
-
-        history = StatusHistory(
-            complaint_id=complaint.id,
-            old_status=old_status,
-            new_status=new_status,
-            note=data.get("note")
-        )
-
-        db.session.add(history)
+        record_status(complaint, g.admin, new_status, data.get("note"))
         db.session.commit()
 
         return jsonify({
@@ -137,13 +121,23 @@ def get_complaint_history(complaint_id):
     if complaint is None:
         return jsonify({"error": "Complaint not found."}), 404
 
-    history_records = StatusHistory.query.filter_by(
-        complaint_id=complaint.id
-    ).order_by(StatusHistory.changed_at.asc()).all()
+    from sqlalchemy.orm import aliased
 
-    assignment_records = Assignment.query.filter_by(
-        complaint_id=complaint.id
-    ).order_by(Assignment.assigned_at.asc()).all()
+    worker = aliased(User)
+    history_records = db.session.execute(
+        db.select(StatusHistory, User.username)
+        .outerjoin(User, User.id == StatusHistory.changed_by)
+        .where(StatusHistory.complaint_id == complaint.id)
+        .order_by(StatusHistory.changed_at, StatusHistory.id)
+    ).all()
+    assignment_records = db.session.execute(
+        db.select(Assignment, User.username, worker.username)
+        .outerjoin(User, User.id == Assignment.assigned_by)
+        .outerjoin(AssignmentScope, AssignmentScope.assignment_id == Assignment.id)
+        .outerjoin(worker, worker.id == AssignmentScope.staff_id)
+        .where(Assignment.complaint_id == complaint.id)
+        .order_by(Assignment.assigned_at, Assignment.id)
+    ).all()
 
     return jsonify({
         "complaint_id": complaint.id,
@@ -153,17 +147,20 @@ def get_complaint_history(complaint_id):
             {
                 "old_status": item.old_status,
                 "new_status": item.new_status,
+                "changed_by": actor,
                 "note": item.note,
                 "changed_at": item.changed_at.isoformat()
             }
-            for item in history_records
+            for item, actor in history_records
         ],
         "assignments": [
             {
+                "assigned_by": actor,
+                "assigned_to": member,
                 "agency": item.agency,
                 "assigned_at": item.assigned_at.isoformat()
             }
-            for item in assignment_records
+            for item, actor, member in assignment_records
         ]
     }), 200
 

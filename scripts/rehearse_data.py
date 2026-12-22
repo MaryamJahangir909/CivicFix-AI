@@ -11,7 +11,8 @@ from sqlalchemy.exc import IntegrityError
 
 from backend.models import Assignment, Complaint, Prediction, StatusHistory, User, db
 
-TABLES = db.metadata.sorted_tables
+# Keep the Phase 2 importer scoped to the original SQLite schema.
+TABLES = [model.__table__ for model in (User, Complaint, Prediction, Assignment, StatusHistory)]
 
 
 def check(condition, message):

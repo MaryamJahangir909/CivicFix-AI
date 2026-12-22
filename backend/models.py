@@ -100,3 +100,34 @@ class StatusHistory(db.Model):
 
     complaint = db.relationship("Complaint", backref="status_history")
     user = db.relationship("User")
+
+
+class Department(db.Model):
+    __tablename__ = "departments"
+
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(50), nullable=False, unique=True)
+    name = db.Column(db.String(150), nullable=False)
+    active = db.Column(db.Boolean, nullable=False, server_default=db.true())
+
+
+class StaffAccess(db.Model):
+    """Explicit staff enrollment, separate from the historical user record."""
+    __tablename__ = "staff_access"
+
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), primary_key=True)
+    department_id = db.Column(
+        db.Integer, db.ForeignKey("departments.id"), index=True
+    )
+    enabled = db.Column(db.Boolean, nullable=False, server_default=db.false())
+
+    user = db.relationship("User", backref=db.backref("staff_access", uselist=False))
+    department = db.relationship("Department")
+
+
+class AssignmentScope(db.Model):
+    """Only explicitly routed assignments confer access to a team."""
+    __tablename__ = "assignment_scope"
+    assignment_id = db.Column(db.Integer, db.ForeignKey("assignments.id"), primary_key=True)
+    department_id = db.Column(db.Integer, db.ForeignKey("departments.id"), nullable=False, index=True)
+    staff_id = db.Column(db.Integer, db.ForeignKey("staff_access.user_id"), index=True)

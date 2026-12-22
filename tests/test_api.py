@@ -128,6 +128,7 @@ def test_testing_requires_explicit_database(monkeypatch):
 
 
 def test_review_lifecycle(client):
+    login_admin(client)
     assert client.get("/api/admin/dashboard").json["total_complaints"] == 0
     submitted = client.post("/api/complaints", json={
         "complaint_type": " encampment ",
@@ -154,6 +155,11 @@ def test_review_lifecycle(client):
     change, = history["status_history"]
     assert (change["old_status"], change["new_status"]) == ("submitted", "in_progress")
     assert change["note"] == "Internal note"
+    from backend.models import Assignment, StatusHistory
+    with client.session_transaction() as signed_in:
+        actor = signed_in["uid"]
+    assert Assignment.query.one().assigned_by == actor
+    assert StatusHistory.query.one().changed_by == actor
     public = client.get(track)
     assert public.json["status"] == "in_progress"
     assert b"Internal note" not in public.data
@@ -164,6 +170,7 @@ def test_review_lifecycle(client):
 
 
 def test_prediction_failure_does_not_leave_partial_record(client, monkeypatch):
+    login_admin(client)
     def unavailable(data):
         raise RuntimeError("unavailable")
 
@@ -174,6 +181,7 @@ def test_prediction_failure_does_not_leave_partial_record(client, monkeypatch):
 
 
 def test_invalid_prediction_rolls_back_flushed_complaint(client, monkeypatch):
+    login_admin(client)
     monkeypatch.setattr("backend.app.predict_agency", lambda data: {})
     response = client.post("/api/complaints", json={"complaint_type": "HEAT/HOT WATER"})
     assert response.status_code == 500
@@ -181,6 +189,7 @@ def test_invalid_prediction_rolls_back_flushed_complaint(client, monkeypatch):
 
 
 def test_recommendation_is_not_assignment(client):
+    login_admin(client)
     response = client.post("/api/complaints", json={
         "complaint_type": "HEAT/HOT WATER",
         "descriptor": "NO HEAT",
@@ -195,3 +204,246 @@ def test_recommendation_is_not_assignment(client):
     assert client.patch(path + "/assign", json={"agency": "OTHER"}).status_code == 200
     assert client.get(path + "/history").json["assignments"][0]["agency"] == "OTHER"
     assert client.get("/api/admin/dashboard").json["complaints_by_predicted_agency"] == {"HPD": 1}
+
+
+def test_staff_identity(client):
+    from backend.models import Department, StaffAccess, User
+    from backend.services.identity import authenticate, eligible, set_password
+
+    with client.application.app_context():
+        password = "temporary fixture password"
+        user = User(username="operator", email="staff@example.invalid", role="staff")
+        set_password(user, password)
+        assert password not in user.password_hash
+        db.session.add(user)
+        db.session.commit()
+        assert not eligible(user)
+        access = StaffAccess(user=user)
+        db.session.add(access)
+        db.session.commit()
+        assert not access.enabled
+        access.enabled = True
+        assert not eligible(user)
+        access.department = Department(code="OPS", name="Operations")
+        db.session.commit()
+        assert authenticate("operator", password) is user
+        assert authenticate("operator", "incorrect") is None
+        assert authenticate("unknown", password) is None
+        access.department.active = False
+        assert authenticate("operator", password) is None
+        access.department.active = True
+        user.role = "department_admin"
+        assert eligible(user)
+        for role in ("citizen", "unknown", "system_admin"):
+            user.role = role
+            assert not eligible(user)
+        access.department = None
+        db.session.commit()
+        assert authenticate("operator", password) is user
+        access.enabled = False
+        assert not eligible(user)
+        with pytest.raises(ValueError):
+            set_password(user, "short")
+
+
+def csrf(client):
+    with client.session_transaction() as state:
+        return state["csrf"]
+
+
+def login_admin(client):
+    from backend.models import User, StaffAccess
+    from backend.services.identity import set_password
+
+    password = "temporary administrator fixture"
+    with client.application.app_context():
+        user = User(username="admin", email="admin@example.invalid", role="system_admin")
+        set_password(user, password)
+        db.session.add(StaffAccess(user=user, enabled=True))
+        db.session.commit()
+    assert client.get("/login").status_code == 200
+    initial = csrf(client)
+    response = client.post("/login", data={
+        "csrf": initial, "username": "admin", "password": password
+    })
+    assert response.status_code == 303
+    assert csrf(client) != initial
+    client.environ_base["HTTP_X_CSRF_TOKEN"] = csrf(client)
+
+
+def test_workspace_requires_login(client):
+    assert client.get("/admin").location == "/login"
+    for path in ("dashboard", "complaints", "complaints/1/history"):
+        assert client.get("/api/admin/" + path).status_code == 401
+    for action in ("assign", "status"):
+        assert client.patch("/api/admin/complaints/1/" + action).status_code == 401
+    assert client.post("/login").status_code == 403
+    assert client.get("/login").status_code == 200
+    assert client.post("/login", data={
+        "csrf": csrf(client), "username": "unknown", "password": "wrong"
+    }).status_code == 401
+
+
+def test_admin_csrf_and_signout(client):
+    login_admin(client)
+    page = client.get("/admin")
+    assert page.status_code == 200
+    assert page.cache_control.no_store
+    token = client.environ_base.pop("HTTP_X_CSRF_TOKEN")
+    assert client.patch("/api/admin/complaints/1/status").status_code == 403
+    assert client.post("/logout").status_code == 403
+    assert client.post("/logout", data={"csrf": token}).status_code == 303
+    assert client.get("/api/admin/dashboard").status_code == 401
+
+
+def test_disabled_access_revokes_session(client):
+    from backend.models import StaffAccess
+    login_admin(client)
+    with client.application.app_context():
+        StaffAccess.query.one().enabled = False
+        db.session.commit()
+    assert client.get("/api/admin/dashboard").status_code == 401
+
+
+def test_department_user_cannot_open_global_dashboard(client):
+    from backend.models import Department, StaffAccess, User
+    from backend.services.identity import set_password
+    with client.application.app_context():
+        user = User(username="lead", email="lead@example.invalid", role="department_admin")
+        set_password(user, "temporary test password")
+        db.session.add(StaffAccess(user=user, enabled=True,
+                                   department=Department(code="OPS", name="Operations")))
+        db.session.commit()
+    client.get("/login")
+    assert client.post("/login", data={
+        "csrf": csrf(client), "username": "lead", "password": "temporary test password"
+    }).status_code == 401
+    assert client.get("/admin").location == "/login"
+
+
+@pytest.mark.parametrize("same_department", [False, True], ids=["transfer", "return-to-queue"])
+def test_department_routing_and_revocation(client, same_department):
+    from backend.models import Assignment
+    from backend.models import Department, StaffAccess, User
+    from backend.services.identity import set_password
+
+    login_admin(client)
+    assert client.get("/team").status_code == 200
+    for code in ("OPS", "ROAD"):
+        assert client.post("/team/departments", data={"name": code, "code": code}).status_code == 303
+    assert client.post("/team/departments", data={"name":"Copy", "code":"ops"}).status_code == 409
+    with client.application.app_context():
+        ops = Department.query.filter_by(code="OPS").one()
+        road = Department.query.filter_by(code="ROAD").one()
+        ids = {}
+        for name, role, department in [
+            ("lead", "department_admin", ops), ("worker", "staff", ops),
+            ("other", "staff", road), ("peer", "staff", ops)
+        ]:
+            user = User(username=name, email=name+"@example.invalid", role=role)
+            set_password(user, "temporary team password")
+            db.session.add(StaffAccess(user=user, enabled=True, department=department))
+            db.session.flush()
+            ids[name] = user.id
+        ops_id, road_id = ops.id, road.id
+        db.session.commit()
+
+    def sign_in(name):
+        browser = client.application.test_client()
+        browser.get("/login")
+        result = browser.post("/login", data={
+            "username": name, "password": "temporary team password",
+            "workspace": "team", "csrf": csrf(browser)
+        })
+        assert result.location == "/team"
+        browser.environ_base["HTTP_X_CSRF_TOKEN"] = csrf(browser)
+        return browser
+
+    lead, worker, peer = map(sign_in, ("lead", "worker", "peer"))
+    assert lead.get("/api/admin/dashboard").status_code == 403
+    assert worker.get("/admin").status_code == 403
+    assert lead.post("/team/departments", data={"code":"AB", "name":"Other"}).status_code == 403
+    record = client.post("/api/complaints", json={"complaint_type":"ENCAMPMENT"}).json
+    ref = record["reference_number"].encode()
+    cid = record["complaint_id"]
+    path = f"/team/cases/{cid}"
+    status = {"action":"status", "status":"in_progress"}
+    assert client.patch(f"/api/admin/complaints/{cid}/assign", json={"agency":"OPS"}).status_code == 200
+    assert ref not in lead.get("/team").data
+    assert lead.post(path, data=status).status_code == 404
+    assert client.post(path, data={"action":"route", "department":ops_id}).status_code == 303
+    assert ref in lead.get("/team").data
+    assert ref not in worker.get("/team").data
+    assert lead.post(path, data={"action":"delegate", "member":ids["other"]}).status_code == 400
+    assert lead.post(path, data={"action":"delegate", "member":ids["worker"]}).status_code == 303
+    assert ref in worker.get("/team").data
+    assert worker.post(path, data={"action":"delegate", "member":ids["peer"]}).status_code == 403
+    assert peer.post(path, data=status).status_code == 404
+    assert worker.post(path, data=status).status_code == 303
+    assert client.get("/api/complaints/track/"+ref.decode()).json["status"] == "in_progress"
+    if same_department:
+        route = {"action": "route", "department": ops_id}
+        assert client.post(path, data=route).status_code == 303
+        assert ref in lead.get("/team").data
+        assert ref not in worker.get("/team").data
+        assert worker.post(path, data={"action": "status", "status": "resolved"}).status_code == 404
+        assert client.get("/api/complaints/track/"+ref.decode()).json["status"] == "in_progress"
+        assert client.post(path, data=route).status_code == 303
+        with client.application.app_context():
+            # Free-text agency, OPS, worker, then back to OPS. Ignore the retry.
+            assert Assignment.query.filter_by(complaint_id=cid).count() == 4
+        assert b"Already routed to OPS" in client.get("/team").data
+        assert b"Current department: OPS" in client.get("/team").data
+        delegate = {"action": "delegate", "member": ids["worker"]}
+        assert lead.post(path, data=delegate).status_code == 303
+        assert lead.post(path, data=delegate).status_code == 303
+        with client.application.app_context():
+            assert Assignment.query.filter_by(complaint_id=cid).count() == 5
+        assert ref in worker.get("/team").data
+        return
+    assert client.post(path, data={"action":"route", "department":road_id}).status_code == 303
+    for browser in (lead, worker):
+        assert ref not in browser.get("/team").data
+        assert browser.post(path, data=status).status_code == 404
+    with client.application.app_context():
+        db.session.get(Department, ops_id).active = False
+        db.session.commit()
+    assert worker.get("/team").location == "/login"
+
+
+def test_public_validation(client):
+    for prefix in ("/api", "/api/v1"):
+        for path in ("/predict", "/complaints"):
+            for invalid in ({"complaint_type": []}, {"borough": 1}, {"description": "a\x00b"},
+                            {"descriptor": "x" * 256}, {"complaint_type": "ß" * 80}):
+                result = client.post(prefix + path, json={"complaint_type": "ENCAMPMENT", **invalid})
+                assert result.status_code == 400 and result.json["error"]
+    large = client.post("/api/v1/complaints", json={"description": "x" * 66000})
+    assert large.status_code == 413 and large.is_json
+    from backend.models import Complaint
+    with client.application.app_context():
+        assert Complaint.query.count() == 0
+
+
+def test_v1_public_timeline_and_private_actors(client):
+    login_admin(client)
+    record = client.post("/api/v1/complaints", json={
+        "complaint_type": "ENCAMPMENT", "description": "Private text", "status": "resolved"
+    }).json
+    assert record["status"] == "submitted"
+    path = f"/api/admin/complaints/{record['complaint_id']}"
+    assert client.patch(path + "/assign", json={"agency": "OPS"}).status_code == 200
+    for status in ("under_review", "in_progress"):
+        assert client.patch(path + "/status", json={"status": status, "note": "Private"}).status_code == 200
+    history = client.get(path + "/history").json
+    assert history["assignments"][0]["assigned_by"] == "admin"
+    assert history["status_history"][0]["changed_by"] == "admin"
+    guest = client.application.test_client()
+    assert guest.get(path + "/history").status_code == 401
+    for prefix in ("/api", "/api/v1"):
+        result = guest.get(prefix + "/complaints/track/" + record["reference_number"].lower())
+        assert result.headers["Cache-Control"] == "no-store"
+        assert b"Private" not in result.data and b"admin" not in result.data
+        changes = result.json["status_history"]
+        assert [item["status"] for item in changes] == ["under_review", "in_progress"]
+        assert all(set(item) == {"status", "changed_at"} for item in changes)
