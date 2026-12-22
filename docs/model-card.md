@@ -8,7 +8,7 @@ The target is the agency historically assigned to a request. These labels cannot
 
 ## Evidence available
 
-The project identifies the source as capped monthly samples of NYC 311 service requests. This sampling can distort frequencies and seasonality. The training data lacks citizen narratives. The original extract, date bounds, caps, licence record, preprocessing code, split definitions and evaluation notebook are absent from this checkout. The model has no demonstrated validity for Pakistan. NYC boroughs may encode historical geographic disparities.
+The project identifies the source as capped monthly samples of NYC 311 service requests. This sampling can distort frequencies and seasonality. The training data lacks citizen narratives. The author supplied a Colab notebook for review. See the [evaluation audit](evaluation.md) for the query, periods, preprocessing, split definitions and saved results. The original row snapshot and licence record remain unavailable. The model has no demonstrated validity for Pakistan. NYC boroughs may encode historical geographic disparities.
 
 Both checked-in scikit-learn 1.6.1 pipelines use most-frequent imputation, one-hot encoding with unknown values ignored and class-balanced logistic regression over 12 agency labels. Numbers below count distinct fitted encoder entries, not examples or verified performance.
 
@@ -42,7 +42,7 @@ New predictions record the policy and intended artifact as `nyc311-857fe99ab87e-
 
 ## Evaluation still required
 
-- Recover the training window, data dictionary, source query, sampling rules and licence. Preserve a versioned manifest and keep raw records outside Git. Reconstruct training before claiming reproducibility.
+- Recover the original extract or label a new collection as a reconstruction. Verify the data dictionary and licence. Preserve a versioned manifest and keep raw records outside Git. Reconstruct training before claiming reproducibility.
 - Deduplicate requests before splitting by creation time. Fit preprocessing only on training rows. Compare the two pipelines and a category-majority baseline on the same later records after confirming no overlap.
 - On validation data, measure per-agency support and recall, macro F1, calibration and coverage versus error as the review threshold changes. Choose a threshold with the institution based on error costs and review capacity. Evaluate once on a later untouched holdout. Report review volume, geographic differences and uncertainty.
 - Monitor review flags and assignment overrides as operational signals. Use separately adjudicated samples to measure actual routing quality. The current database stores the initial status, suggested agency and version. Detailed reason codes appear only in the initial response. Durable reason tracking, drift alerts and adjudicated labels remain future work.
