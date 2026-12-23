@@ -46,3 +46,23 @@ New predictions record the policy and intended artifact as `nyc311-857fe99ab87e-
 - Deduplicate requests before splitting by creation time. Fit preprocessing only on training rows. Compare the two pipelines and a category-majority baseline on the same later records after confirming no overlap.
 - On validation data, measure per-agency support and recall, macro F1, calibration and coverage versus error as the review threshold changes. Choose a threshold with the institution based on error costs and review capacity. Evaluate once on a later untouched holdout. Report review volume, geographic differences and uncertainty.
 - Monitor review flags and assignment overrides as operational signals. Use separately adjudicated samples to measure actual routing quality. The current database stores the initial status, suggested agency and version. Detailed reason codes appear only in the initial response. Durable reason tracking, drift alerts and adjudicated labels remain future work.
+
+## Optional RC1 evaluation on the reconstructed sample
+
+The legacy predictor remains the default. RC1 uses the owner's frozen one-hot encoder and unweighted logistic regression trained on 90,000 sampled NYC 311 records from January 2024 through June 2025. The model uses the same four structured inputs, with a missing-value token instead of most-frequent imputation. The 0.97 cutoff was selected on 15,000 July–September records. It is a raw score, not a calibrated probability. Checkpoints, notebook outputs and individual records stay outside Git.
+
+On 15,000 October–December 2025 records, raw agreement with historical assignments was 99.31%, balanced accuracy 83.81% and macro F1 84.72%. Agreement fell to 78.63% on 248 previously unseen feature combinations. The frozen notebook withheld 1,923 suggestions, including all 163 ENCAMPMENT reports. One of 13,077 recommendations disagreed with the historical agency (POISON IVY). No DEP or DOB records received a suggestion. Monthly caps and agency-specific missing fields limit interpretation. These data cannot demonstrate correct dispatch or performance in another jurisdiction.
+
+The web policy retains the existing UNSPECIFIED borough safeguard. It withheld five additional suggestions on the same sample. New records identify this variant as `civnava-routing-v1.0.0-rc1-web1`. This replay checks integration against an already evaluated sample. It provides no fresh holdout evidence. The public form still uses the legacy options list. Unknown values trigger the same field-specific checks as before.
+
+### Local installation and rollback
+
+Use the project virtual environment and the owner's trusted research archive. The installer checks both pinned digests before writing only the two release files under the Git-ignored backend/instance/rc1 directory. It refuses conflicting files and exercises three synthetic probes. It does not change the database or running server.
+
+```bash
+python -m scripts.install_candidate "$HOME/Downloads/Civnava_Phase5_Research_Backup.zip"
+python -m pytest -q tests/test_candidate.py
+CIVNAVA_ROUTING_RELEASE=rc1 python -m flask --app backend.app:create_app --env-file .env run --host 127.0.0.1 --port 5000
+```
+
+Stop any previous server on that port before starting the candidate. To roll back, restart with CIVNAVA_ROUTING_RELEASE=legacy. On inference failure the candidate requests staff review without silently switching models. It never assigns a request. No database migration is required. The automated tests use synthetic scores for cutoff boundaries so they also run without the private archive. The installer probes require the real model.

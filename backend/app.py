@@ -21,7 +21,13 @@ def create_app(overrides=None):
     if uri.startswith("sqlite:") and not app.testing:
         INSTANCE_DIR.mkdir(parents=True, exist_ok=True)
 
-    app.extensions["predict_agency"] = lambda fields: predict_agency(fields)
+    release = app.config["ROUTING_RELEASE"]
+    if release == "rc1":
+        app.extensions["predict_agency"] = lambda fields: predict_agency(fields, candidate=True)
+    elif release == "legacy":
+        app.extensions["predict_agency"] = lambda fields: predict_agency(fields)
+    else:
+        raise ValueError("CIVNAVA_ROUTING_RELEASE must be legacy or rc1")
     app.register_blueprint(citizens, url_prefix="/api")
     app.register_blueprint(citizens, url_prefix="/api/v1", name="citizens_v1")
     install_auth(app)

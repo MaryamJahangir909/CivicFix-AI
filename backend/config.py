@@ -8,6 +8,7 @@ DATABASE_PATH = INSTANCE_DIR / "civicfix.db"
 
 def development_config():
     return {
+        "ROUTING_RELEASE": os.getenv("CIVNAVA_ROUTING_RELEASE", "legacy"),
         "SESSION_COOKIE_NAME": "civicfix_session",
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",
