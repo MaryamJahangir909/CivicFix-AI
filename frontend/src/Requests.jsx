@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { ArrowRight, CheckCircle2, Search, ShieldCheck } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { ArrowRight, CheckCircle2, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { submit, track } from "./api";
 import options from "./options.json";
@@ -63,7 +63,7 @@ function useRequest(action) {
       setState({ error: error.message });
     }
   }
-  return { ...state, run };
+  return { ...state, run, clear: () => setState({}) };
 }
 
 function Suggestion({ prediction }) {
@@ -165,9 +165,46 @@ export function Report() {
   );
 }
 
+const progressNotes = {
+  submitted: "Your request was received. No further status updates have been recorded yet.",
+  under_review: "Staff are reviewing your request.",
+  in_progress: "Staff have marked work on this request as underway.",
+  resolved: "Staff have marked this request as resolved.",
+  rejected: "Staff have marked this request as rejected.",
+};
+
+function IntakeDecision({ prediction }) {
+  if (!prediction) return null;
+  return (
+    <div className={s.notice}>
+      <ShieldCheck size={20} aria-hidden="true" />
+      <div>
+        <b>Routing at submission</b>
+        <p>
+          {prediction.recommended_agency
+            ? `The model suggested ${prediction.recommended_agency}. Staff decide the assignment.`
+            : "The request was flagged for staff review. No agency was suggested."}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function Track() {
   const reference = useLocation().state?.reference || "";
-  const { result, run, error, busy } = useRequest(track);
+  const previous = useRef(null);
+  const { result, run, error, busy, clear } = useRequest(async (value) => {
+    const record = await track(value);
+    const last = previous.current;
+    previous.current = record;
+    const sameRequest = last?.reference_number === record.reference_number;
+    const feedback = !sameRequest
+      ? "Status checked"
+      : last.status === record.status
+        ? "Status unchanged"
+        : "Status updated";
+    return { ...record, feedback, checkedAt: new Date() };
+  });
   useEffect(() => {
     if (reference) run(reference);
   }, [reference]);
@@ -186,22 +223,32 @@ export function Track() {
           title="Reference number"
           name="reference"
           defaultValue={reference}
+          readOnly={busy}
+          onChange={() => {
+            previous.current = null;
+            clear();
+          }}
           placeholder="CF-YYYYMMDD-…"
           required
           autoComplete="off"
           spellCheck="false"
         />
         <button className={s.button} disabled={busy}>
-          <Search />
-          {busy ? "Checking…" : "Check status"}
+          {result ? <RefreshCw aria-hidden="true" /> : <Search aria-hidden="true" />}
+          {busy ? "Checking…" : result ? "Refresh status" : "Check status"}
         </button>
         {error && <p role="alert">{error}</p>}
       </form>
-      <div aria-live="polite">
+      <div aria-live="polite" aria-busy={Boolean(busy)}>
         {result && (
           <section className={s.result}>
+            <div className={s.checked}>
+              <CheckCircle2 size={17} aria-hidden="true" />
+              {result.feedback} · {result.checkedAt.toLocaleTimeString()}
+            </div>
             <div className={s.kicker}>{result.complaint_type}</div>
-            <h2>{label(result.status)}</h2>
+            <h2>Current status · {label(result.status)}</h2>
+            <p>{progressNotes[result.status]}</p>
             <strong className={s.ref}>{result.reference_number}</strong>
             <h3>Progress history</h3>
             <ol>
@@ -219,7 +266,7 @@ export function Track() {
                 </li>
               ))}
             </ol>
-            <Suggestion prediction={result.prediction} />
+            <IntakeDecision prediction={result.prediction} />
           </section>
         )}
       </div>

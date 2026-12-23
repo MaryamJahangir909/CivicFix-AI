@@ -328,6 +328,19 @@
   padding-top: 30px;
   margin-top: 30px;
 }
+.checked {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--teal);
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 20px;
+}
+.result .ref {
+  display: block;
+  margin-top: 8px;
+}
 .result h2 {
   margin: 8px 0;
 }

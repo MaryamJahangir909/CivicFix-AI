@@ -63,7 +63,12 @@ def exercise(page, app):
     content = page.inner_text("main")
     assert "In Progress" in content and ref in content
     assert "Secret detail" not in content and ref not in page.url
+    page.get_by_text("Routing at submission").wait_for()
+    page.get_by_role("button", name="Refresh status").click()
+    page.get_by_text("Status unchanged", exact=False).wait_for()
+    assert page.locator("main ol li").count() == 2
     page.locator("input").fill("invalid")
+    assert not page.get_by_text("Progress history").count()
     page.locator("form button").click()
     page.locator("[role=alert]").wait_for()
     page.get_by_label("Menu").click()
@@ -163,6 +168,12 @@ def exercise(page, app):
     page.wait_for_url(URL + "/login?portal=react")
     page.goto(URL + "/operations")
     page.wait_for_url(URL + "/login?portal=react")
+    page.goto(URL + "/track")
+    page.get_by_label("Reference number").fill(ref.lower())
+    page.get_by_role("button", name="Check status").click()
+    page.get_by_role("heading", name="Current status · Resolved").wait_for()
+    assert "Human review required" not in page.inner_text("main")
+    assert "Verified by staff" not in page.inner_text("main")
 
 
 def exercise_team(browser, password, ref):
