@@ -1,0 +1,253 @@
+.login {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  font:
+    16px/1.6 "DM Sans Variable",
+    sans-serif;
+  min-height: 100dvh;
+  color: #102f43;
+}
+.login * {
+  box-sizing: border-box;
+}
+.login :focus-visible:not(input) {
+  outline: 3px solid #e39335;
+  outline-offset: 4px;
+}
+.login :is(button, input) {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+}
+.login button {
+  cursor: pointer;
+}
+.login a {
+  color: inherit;
+}
+.brand,
+.back,
+.field,
+.submit,
+.symbol,
+.field button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.login .brand,
+.login .back {
+  text-decoration: none;
+  font-weight: 700;
+}
+.brand {
+  font-size: 28px;
+  letter-spacing: -0.05em;
+}
+.scene {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+  background: linear-gradient(155deg, #0c273d, #124c56);
+  color: white;
+  padding: clamp(32px, 4vw, 72px) 9% 0;
+}
+.copy {
+  margin: auto 0;
+  padding: 55px 0 30px;
+}
+.copy span {
+  color: #93e1cf;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.login h2,
+.login h1 {
+  line-height: 1.09;
+  font-size: clamp(36px, 3.85vw, 68px);
+  letter-spacing: -0.05em;
+  margin: 16px 0;
+}
+.copy p {
+  max-width: 380px;
+  color: #d3e8ec;
+  font-size: 18px;
+}
+.art {
+  width: 118%;
+  margin: 0 -11% 0 auto;
+  align-self: flex-end;
+  max-width: 74vh;
+}
+.right {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(30px, 4vw, 70px) 10%;
+}
+.login .back {
+  font-size: 14px;
+  color: #06695f;
+  align-self: flex-end;
+}
+.login form {
+  width: 100%;
+  max-width: 408px;
+  margin: auto;
+  padding: 48px 0;
+}
+.symbol {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: #def3ee;
+  justify-content: center;
+  color: #006e64;
+}
+.login h1 {
+  font-size: 40px;
+  margin: 22px 0 12px;
+}
+.right p {
+  color: #526979;
+  margin: 0 0 30px;
+}
+.login label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  margin: 19px 0 7px;
+}
+.field {
+  border: 1px solid #acc1c7;
+  border-radius: 9px;
+  padding: 0 13px;
+  color: #536f7c;
+}
+.field svg {
+  flex: none;
+  width: 19px;
+}
+.field button {
+  padding: 8px;
+}
+.field input {
+  width: 100%;
+  min-width: 0;
+  padding: 14px 0;
+  color: #112f43;
+  outline: none;
+}
+.field:focus-within {
+  border-color: #00776b;
+  box-shadow: 0 0 0 3px #cfede8;
+}
+.login .submit {
+  justify-content: center;
+  width: 100%;
+  border-radius: 9px;
+  background: #006e64;
+  color: white;
+  font-weight: 700;
+  padding: 15px;
+  margin-top: 26px;
+}
+.login .submit:hover {
+  background: #00554e;
+}
+.login .submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.right .help {
+  text-align: center;
+  font-size: 14px;
+  margin: 24px 0 0;
+}
+.right [role="alert"] {
+  margin: 16px 0;
+  color: #9f3422;
+}
+@media (max-width: 780px) {
+  .login {
+    display: block;
+  }
+  .scene {
+    padding: 18px 6%;
+  }
+  .brand {
+    font-size: 24px;
+  }
+  .brand img {
+    width: 35px;
+  }
+  .copy,
+  .art {
+    display: none;
+  }
+  .right {
+    padding: 22px 7%;
+  }
+  .login form {
+    padding: 32px 0;
+  }
+  .login h1 {
+    font-size: 34px;
+  }
+}
+
+/* Keep one focus ring around the complete field, including its icon. */
+.login .field:focus-within {
+  outline: 2px solid #00776b;
+  outline-offset: 1px;
+}
+
+@media (max-height: 820px) {
+  .scene {
+    padding-top: clamp(16px, 3.5dvh, 28px);
+  }
+  .copy {
+    padding: 24px 0 12px;
+  }
+  .copy h2 {
+    font-size: clamp(32px, min(3.6vw, 7.5dvh), 56px);
+    margin: 12px 0;
+  }
+  .copy p {
+    margin: 0;
+  }
+  .right {
+    padding-block: 20px;
+  }
+  .login form {
+    padding: 18px 0;
+  }
+  .symbol {
+    width: 44px;
+    height: 44px;
+  }
+  .login h1 {
+    font-size: 34px;
+    margin: 14px 0 8px;
+  }
+  .right p {
+    margin-bottom: 16px;
+  }
+  .login label {
+    margin: 12px 0 5px;
+  }
+  .field input {
+    padding-block: 10px;
+  }
+  .login .submit {
+    padding: 12px;
+    margin-top: 20px;
+  }
+  .right .help {
+    margin: 14px 0 0;
+  }
+}

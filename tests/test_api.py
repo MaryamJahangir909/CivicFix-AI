@@ -273,7 +273,7 @@ def login_admin(client):
 
 def test_workspace_requires_login(client):
     assert client.get("/admin").location == "/login"
-    for path in ("dashboard", "complaints", "complaints/1/history"):
+    for path in ("dashboard", "operations", "complaints", "complaints/1/history"):
         assert client.get("/api/admin/" + path).status_code == 401
     for action in ("assign", "status"):
         assert client.patch("/api/admin/complaints/1/" + action).status_code == 401
@@ -361,6 +361,8 @@ def test_department_routing_and_revocation(client, same_department):
 
     lead, worker, peer = map(sign_in, ("lead", "worker", "peer"))
     assert lead.get("/api/admin/dashboard").status_code == 403
+    assert lead.get("/api/admin/operations").status_code == 403
+    assert worker.get("/api/admin/operations").status_code == 403
     assert worker.get("/admin").status_code == 403
     assert lead.post("/team/departments", data={"code":"AB", "name":"Other"}).status_code == 403
     record = client.post("/api/complaints", json={"complaint_type":"ENCAMPMENT"}).json
@@ -374,9 +376,21 @@ def test_department_routing_and_revocation(client, same_department):
     assert client.post(path, data={"action":"route", "department":ops_id}).status_code == 303
     assert ref in lead.get("/team").data
     assert ref not in worker.get("/team").data
+    api = "/api/v1/team"
+    assert worker.get(api).json["total"] == 0
+    assert lead.get(api + "?status=waiting").json["total"] == 1
+    assert lead.get(api + "?q=camp").json["requests"][0]["id"] == cid
+    assert {e["username"] for e in lead.get(api).json["employees"]} == {"worker", "peer"}
+    assert lead.post(api + "/departments", data={"code":"XY","name":"Other"}).status_code == 403
+    assert lead.post(api + "/cases/" + str(cid), data={"action":"delegate","member":ids["other"]}).status_code == 400
     assert lead.post(path, data={"action":"delegate", "member":ids["other"]}).status_code == 400
     assert lead.post(path, data={"action":"delegate", "member":ids["worker"]}).status_code == 303
     assert ref in worker.get("/team").data
+    mine = worker.get(api).json
+    assert mine["requests"][0]["staff_id"] == ids["worker"]
+    assert not mine["employees"] and not mine["departments"]
+    assert peer.get(api + "?q=camp").json["counts"]["all"] == 0
+    assert peer.post(api + "/cases/" + str(cid), data=status).status_code == 404
     assert worker.post(path, data={"action":"delegate", "member":ids["peer"]}).status_code == 403
     assert peer.post(path, data=status).status_code == 404
     assert worker.post(path, data=status).status_code == 303
@@ -403,6 +417,8 @@ def test_department_routing_and_revocation(client, same_department):
         return
     assert client.post(path, data={"action":"route", "department":road_id}).status_code == 303
     for browser in (lead, worker):
+        assert browser.get(api).json["total"] == 0
+        assert browser.post(api + "/cases/" + str(cid), data=status).status_code == 404
         assert ref not in browser.get("/team").data
         assert browser.post(path, data=status).status_code == 404
     with client.application.app_context():
@@ -447,3 +463,92 @@ def test_v1_public_timeline_and_private_actors(client):
         changes = result.json["status_history"]
         assert [item["status"] for item in changes] == ["under_review", "in_progress"]
         assert all(set(item) == {"status", "changed_at"} for item in changes)
+
+
+def test_operations_filters_and_latest_assignment(client):
+    login_admin(client)
+    path = "/api/admin/operations"
+    assert client.get(path).json["total"] == 0
+    for invalid in ("days=2", "page=-1", "page=no", "status=bad", "queue=bad"):
+        assert client.get(path + "?" + invalid).status_code == 400
+    record = client.post("/api/complaints", json={"complaint_type": "ENCAMPMENT",
+                         "borough": "QUEENS", "description": "private"}).json
+    cid = record["complaint_id"]
+    response = client.get(path + "?days=7&queue=review&q=camp")
+    assert response.cache_control.no_store and response.json["csrf"] == csrf(client)
+    assert response.json["review"] == response.json["unassigned"] == 1
+    assert response.json["boroughs"] == {"QUEENS": 1}
+    assert response.json["months"][0]["count"] == 1
+    assert b"private" not in response.data
+    assert client.get(path + "?q=%25").json["total"] == 0
+    assert client.get(path + "?page=2").json["requests"] == []
+    admin = f"/api/admin/complaints/{cid}"
+    assert client.patch(admin + "/assign", json={"agency": "OLD"}).status_code == 200
+    assert client.get(path).json["workload"] == {"Agency · OLD": 1}
+    assert client.post("/team/departments", data={"name": "Operations", "code": "OPS"}).status_code == 303
+    dep = client.get(path).json["departments"][0]
+    routed = client.post(f"/team/cases/{cid}", data={"action": "route", "department": dep["id"]},
+                         headers={"Accept": "application/json"})
+    assert routed.json["message"] == "Routed to OPS."
+    data = client.get(path + "?department=OPS&queue=pending&category=ENCAMPMENT").json
+    assert data["workload"] == {"OPS": 1}
+    assert data["total"] == 1 and data["unassigned"] == 0
+    assert client.get(path + "?queue=unassigned").json["total"] == 0
+    assert client.patch(admin + "/status", json={"status": "resolved"}).status_code == 200
+    assert client.get(path).json["workload"] == {}
+    assert client.get(path + "?status=resolved").json["review"] == 1
+
+
+def test_react_session_and_team_api(client):
+    path = "/api/v1/session"
+    queue = "/api/v1/team"
+    assert client.get(queue).status_code == 401
+    anonymous = client.get(path)
+    assert anonymous.cache_control.no_store and anonymous.json["role"] is None
+    assert client.post(path, data={"username":"admin"}).status_code == 403
+    login_admin(client)
+    token = client.environ_base.pop("HTTP_X_CSRF_TOKEN")
+    assert client.post("/logout", data={"csrf":token}).status_code == 303
+    initial = client.get(path).json["csrf"]
+    result = client.post(path, data={"username":"admin", "password":"temporary administrator fixture",
+                                     "csrf":initial, "workspace":"team"})
+    assert result.json["role"] == "system_admin" and result.json["csrf"] != initial
+    assert client.get(path).json["username"] == "admin"
+    assert client.post(queue + "/departments", data={"csrf":initial}).status_code == 403
+    create = {"csrf":result.json["csrf"], "code":"OPS","name":"Operations"}
+    assert client.post(queue + "/departments", data=create).status_code == 201
+    assert client.post(queue + "/departments", data=create).status_code == 409
+    response = client.get(queue)
+    assert response.cache_control.no_store and response.json["departments"][0]["code"] == "OPS"
+    assert client.get(queue + "?page=abc").status_code == 400
+    assert client.post("/logout", data={"csrf":result.json["csrf"]}).status_code == 303
+    assert client.get(queue).status_code == 401
+
+
+def test_insights_include_all_pages_and_only_valid_resolutions(client):
+    from datetime import datetime, timedelta, timezone
+    from backend.models import Complaint, StatusHistory
+
+    login_admin(client)
+    url = "/api/admin/operations?insights=1"
+    assert client.get(url).json["insights"]["mean_seconds"] is None
+    start = datetime.now(timezone.utc) - timedelta(days=10)
+    with client.application.app_context():
+        for i in range(15):
+            row = Complaint(reference_number=f"TEST-{i}", complaint_type="Fixture",
+                            created_at=start, status="resolved" if i < 3 else
+                            "rejected" if i == 3 else "in_progress")
+            db.session.add(row)
+            if i < 2:
+                for hours in ([2, 5] if i == 0 else [-1]):
+                    db.session.add(StatusHistory(complaint=row, new_status="resolved",
+                                                 changed_at=start + timedelta(hours=hours)))
+        db.session.commit()
+    data = client.get(url + "&page=2").json
+    assert len(data["requests"]) == 5
+    stats = data["insights"]
+    assert stats["categories"] == {"Fixture": 15}
+    assert stats["age"] == {"month": 11}
+    assert stats["measured"] == 1 and stats["mean_seconds"] == 18000
+    assert client.get(url + "&days=7").json["insights"]["categories"] == {}
+    assert client.get(url + "&status=in_progress").json["insights"]["measured"] == 0

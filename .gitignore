@@ -22,3 +22,8 @@ instance/
 backend/instance/
 
 # Model files: keep .joblib models in Git
+
+# React client
+frontend/node_modules/
+frontend/dist/
+frontend/.env*

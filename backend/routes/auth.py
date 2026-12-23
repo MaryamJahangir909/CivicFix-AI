@@ -37,8 +37,8 @@ def install_auth(app):
 
     @app.before_request
     def protect_workspace():
-        api = request.blueprint == "admin"
-        team = request.blueprint == "team"
+        api = request.blueprint in ("admin", "team_api")
+        team = request.blueprint in ("team", "team_api")
         if not api and not team and request.endpoint != "admin_dashboard":
             return
         uid = session.get("uid")
@@ -46,7 +46,7 @@ def install_auth(app):
         if not eligible(user):
             session.clear()
             if api:
-                return jsonify(error="Administrator sign-in required."), 401
+                return jsonify(error="Staff sign-in required."), 401
             return redirect("/login")
         if not team and user.role != "system_admin":
             return jsonify(error="System administrator required."), 403
@@ -59,30 +59,51 @@ def install_auth(app):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
-        if request.endpoint == "admin_dashboard" or request.blueprint in ("admin", "auth", "team"):
+        if request.endpoint == "admin_dashboard" or request.blueprint in ("admin", "auth", "team", "team_api"):
             response.headers["Cache-Control"] = "no-store"
         return response
 
 
+def sign_in_error(message, status):
+    if request.path == "/api/v1/session":
+        return jsonify(error=message), status
+    return render_template("login.html", error=message), status
+
+
+@auth.route("/api/v1/session", methods=["GET", "POST"])
 @auth.route("/login", methods=["GET", "POST"])
 def login():
+    portal = request.path == "/api/v1/session"
     if request.method == "GET":
+        if portal:
+            uid = session.get("uid")
+            user = db.session.scalar(identity_query().where(User.id == uid)) if uid else None
+            if not eligible(user):
+                if uid:
+                    session.clear()
+                user = None
+            return jsonify(csrf=session.setdefault("csrf", secrets.token_urlsafe(32)),
+                           role=user.role if user else None,
+                           username=user.username if user else None)
         session.setdefault("csrf", secrets.token_urlsafe(32))
         return render_template("login.html")
     request.max_content_length = 8192
     if not valid_token():
-        return "Expired form. Reload the sign-in page.", 403
+        return sign_in_error("Expired form. Reload the sign-in page.", 403)
     if not allow_attempt():
-        return render_template("login.html", error="Try again in a minute."), 429
+        return sign_in_error("Try again in a minute.", 429)
     user = authenticate(request.form.get("username"), request.form.get("password"))
     team_login = request.form.get("workspace") == "team"
     roles = {"staff", "department_admin"} if team_login else {"system_admin"}
-    if not user or user.role not in roles:
-        return render_template("login.html", error="Sign-in failed. Check your details and access."), 401
+    if not user or (not portal and user.role not in roles):
+        return sign_in_error("Sign-in failed. Check your details and access.", 401)
     session.clear()
     session.permanent = True
     session.update(uid=user.id, csrf=secrets.token_urlsafe(32))
-    return redirect("/team" if team_login else "/admin", 303)
+    if portal:
+        return jsonify(role=user.role, username=user.username, csrf=session["csrf"])
+    destination = "/operations" if request.args.get("portal") == "react" else "/admin"
+    return redirect("/team" if team_login else destination, 303)
 
 
 @auth.post("/logout")
@@ -90,4 +111,4 @@ def logout():
     if not valid_token():
         return "Invalid request token.", 403
     session.clear()
-    return redirect("/login", 303)
+    return redirect("/login?portal=react" if request.args.get("portal") == "react" else "/login", 303)

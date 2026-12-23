@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Department workspace | CivicFix AI</title>
+  <title>Department workspace | Civnava</title>
   <link rel="stylesheet" href="/static/team.css">
 </head>
 <body>
 {% macro token() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
 {% set system = g.admin.role == "system_admin" %}
 <header>
-  <a href="{{ '/admin' if system else '/' }}">CivicFix AI</a>
+  <a href="{{ '/admin' if system else '/' }}">Civnava</a>
   <span>{{ g.admin.username }}</span>
   <form method="post" action="/logout">{{ token() }}<button>Sign out</button></form>
 </header>
