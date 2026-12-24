@@ -124,6 +124,9 @@ def exercise(page, app):
     page.get_by_role("link", name="Civnava", exact=True).click()
     page.wait_for_url(URL + "/operations")
     page.get_by_text("Insights", exact=True).click()
+    page.get_by_role("heading", name="Model monitoring").wait_for()
+    page.get_by_text("Sensitive category", exact=True).wait_for()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.get_by_text("Monthly submissions").wait_for()
     page.get_by_role("link", name="Civnava", exact=True).click()
     page.get_by_role("heading", name="Service overview").wait_for()
@@ -139,6 +142,8 @@ def exercise(page, app):
         assert page.evaluate("document.body.scrollWidth <= innerWidth"), width
     page.get_by_role("button", name="Open " + ref).click()
     page.get_by_text("Secret detail").wait_for()
+    page.get_by_text("Encampment reports always go", exact=False).wait_for()
+    assert page.get_by_text("Raw model score").count() == 0
     page.locator("select[name=department]").select_option(index=1)
     page.get_by_text("Route request", exact=True).click()
     page.get_by_text("Routed to OPS.", exact=True).wait_for()
@@ -162,6 +167,7 @@ def exercise(page, app):
         page.get_by_role("button", name="Export CSV").click()
     csv = download.value.path().read_text(encoding="utf-8-sig")
     assert '"Category","ENCAMPMENT","1"' in csv
+    assert '"Review reason","sensitive_category","1"' in csv
     assert ref not in csv and "Secret detail" not in csv
     page.get_by_role("button", name="Workspace menu").click()
     page.get_by_text("Sign out", exact=True).click()

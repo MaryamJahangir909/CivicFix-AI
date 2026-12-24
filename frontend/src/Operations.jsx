@@ -1,3 +1,4 @@
+import { Monitoring } from "./Routing";
 import React, { useEffect, useState } from "react";
 import {
   Activity,
@@ -358,6 +359,7 @@ export default function Operations({ view = "Overview" }) {
                 </small>
               </section>
             </div>
+            <Monitoring routing={data.insights.routing} />
             <div className={s.charts}>
               <Bars
                 title="Age of open requests"

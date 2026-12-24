@@ -43,6 +43,9 @@ export function reportCsv(data, filters) {
     ["Summary", "Unassigned open", data.unassigned],
     ["Resolution", "Resolved requests with valid timing", stats.measured],
     ["Resolution", "Mean seconds to latest resolution", stats.mean_seconds],
+    ...group("Review reason", stats.routing?.review_reasons ?? {}),
+    ...(stats.routing?.versions ?? []).flatMap(({model_version, ...counts}) =>
+      group("Routing · " + (model_version || "Version not recorded"), counts)),
     ...group("Status", data.statuses),
     ...group("Open age", ageGroups(stats.age)),
     ...group("Open workload", data.workload),

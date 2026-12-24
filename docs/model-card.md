@@ -45,7 +45,7 @@ New predictions record the policy and intended artifact as `nyc311-857fe99ab87e-
 - Recover the original extract or label a new collection as a reconstruction. Verify the data dictionary and licence. Preserve a versioned manifest and keep raw records outside Git. Reconstruct training before claiming reproducibility.
 - Deduplicate requests before splitting by creation time. Fit preprocessing only on training rows. Compare the two pipelines and a category-majority baseline on the same later records after confirming no overlap.
 - On validation data, measure per-agency support and recall, macro F1, calibration and coverage versus error as the review threshold changes. Choose a threshold with the institution based on error costs and review capacity. Evaluate once on a later untouched holdout. Report review volume, geographic differences and uncertainty.
-- Monitor review flags and assignment overrides as operational signals. Use separately adjudicated samples to measure actual routing quality. The current database stores the initial status, suggested agency and version. Detailed reason codes appear only in the initial response. Durable reason tracking, drift alerts and adjudicated labels remain future work.
+- Monitor review flags and assignment overrides as operational signals. Use separately adjudicated samples to measure actual routing quality. Drift alerts and adjudicated labels remain future work.
 
 ## Optional RC1 evaluation on the reconstructed sample
 
@@ -66,3 +66,11 @@ CIVNAVA_ROUTING_RELEASE=rc1 python -m flask --app backend.app:create_app --env-f
 ```
 
 Stop any previous server on that port before starting the candidate. To roll back, restart with CIVNAVA_ROUTING_RELEASE=legacy. On inference failure the candidate requests staff review without silently switching models. It never assigns a request. No database migration is required. The automated tests use synthetic scores for cutoff boundaries so they also run without the private archive. The installer probes require the real model.
+
+## Monitoring intake decisions
+
+Revision `e726ab01c931` adds nullable `decision_reason`, `model_score` and `score_threshold` to predictions. Back up the database before upgrading. With the application stopped, apply `python -m flask --app backend.app:create_app db upgrade e726ab01c931` from the repository root with DATABASE_URL set privately to the migration owner's connection. Keep the runtime on its restricted role. Existing table-level SELECT and INSERT privileges on predictions cover the added columns. Verify the revision and unchanged row counts before restarting. For an older unversioned SQLite file, preserve the original and use a fresh migrated database for rehearsals. The SQLite create_all shortcut cannot upgrade existing tables.
+
+Each new submission records its decision in the complaint transaction. Preview requests never create observations. The system administrator can see the reason in request history and the uncalibrated score and cutoff only when the RC1 scoring step produced them. A missing score is not a zero. No historical decision is recomputed. Public prediction and tracking responses exclude both numeric fields.
+
+Insights and the summary CSV use the same filters across all pages. Each version's denominator includes all matching requests in that group. Requests without a version appear together, including any without a prediction. Coverage counts suggested agencies. A review flag is an intake event even after resolution. Unavailability counts affected submissions with an explicit failure reason, not distinct outages. Missing review reasons remain unrecorded. These aggregates cannot estimate accuracy, staff acceptance or drift in true routing quality. To roll back the app, use the previous build with the additive columns intact. Downgrading the schema would discard newly recorded evidence.
