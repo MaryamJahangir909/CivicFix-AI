@@ -62,6 +62,9 @@ def test_candidate_records_version_without_assigning(app, candidate):
         with app.app_context():
             row = Prediction.query.filter_by(complaint_id=response.json["complaint_id"]).one()
             assert row.model_version == predictor.RC_VERSION
+            assert row.score_threshold == 0.97
+            assert row.model_score == (0.97 if expected else 0.96999)
+            assert row.decision_reason == ("model_suggestion" if expected else "low_confidence")
             assert row.recommended_agency == expected
             assert Assignment.query.count() == 0
 

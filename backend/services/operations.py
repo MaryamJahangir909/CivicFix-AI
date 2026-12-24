@@ -28,6 +28,7 @@ def operations(args):
     query = (select(Complaint.id, Complaint.reference_number, Complaint.created_at,
                     Complaint.complaint_type, Complaint.borough, Complaint.status,
                     Prediction.prediction_status, Prediction.recommended_agency,
+                    Prediction.decision_reason, Prediction.model_version,
                     Assignment.agency, Department.code.label("department"),
                     User.username.label("worker"))
              .select_from(Complaint)
@@ -123,6 +124,20 @@ def performance(rows, active, counts):
         .select_from(rows.join(latest, latest.c.complaint_id == c.id))
         .where(c.status == "resolved", end >= c.created_at, end <= now)
     ).one()
-    return dict(as_of=now.isoformat(), age=counts(age, active),
+    # Keep unknown outcomes separate from both suggestions and reviews.
+    releases = db.session.execute(
+        select(c.model_version, func.count(c.id).label("total"),
+               func.count().filter(c.prediction_status == "predicted",
+                                   c.recommended_agency.is_not(None)).label("suggested"),
+               func.count().filter(c.prediction_status == "human_review").label("reviewed"),
+               func.count().filter(c.decision_reason == "model_unavailable").label("unavailable"))
+        .group_by(c.model_version).order_by(func.count(c.id).desc(), c.model_version)
+    ).mappings()
+    routing = dict(
+        versions=[dict(row) for row in releases],
+        review_reasons=counts(func.coalesce(c.decision_reason, "not_recorded"),
+                              c.prediction_status == "human_review"),
+    )
+    return dict(as_of=now.isoformat(), age=counts(age, active), routing=routing,
                 categories=counts(c.complaint_type), measured=sample,
                 mean_seconds=round(float(mean)) if sample else None)

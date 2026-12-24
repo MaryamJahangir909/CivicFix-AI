@@ -96,7 +96,8 @@ def predict_agency(data, *, candidate=False):
             if not math.isfinite(score) or not 0 <= score <= 1:
                 raise ValueError("Invalid model score")
             if score < threshold:
-                return review("low_confidence", version)
+                return dict(review("low_confidence", version),
+                            model_score=score, score_threshold=threshold)
             agency = model.classes_[probabilities.argmax()]
         else:
             agency = model.predict(frame)[0]
@@ -108,7 +109,8 @@ def predict_agency(data, *, candidate=False):
         return review("model_unavailable", version)
 
     ignored = record["descriptor"] and record["descriptor"] not in known["descriptor"]
-    return dict(status="predicted", recommended_agency=str(agency), model_version=version,
+    evidence = dict(model_score=score, score_threshold=threshold) if candidate else {}
+    return dict(**evidence, status="predicted", recommended_agency=str(agency), model_version=version,
                 reason="unrecognized_descriptor" if ignored else "model_suggestion",
                 message=("The model did not recognize the descriptor. Staff should check the suggestion."
                          if ignored else "Historical NYC 311 assignment pattern. Staff decide the destination."))

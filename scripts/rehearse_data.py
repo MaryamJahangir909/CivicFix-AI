@@ -62,7 +62,10 @@ def snapshot(conn):
 
     return {table.name: [
         {k: utc(v) for k, v in row.items()}
-        for row in conn.execute(select(table).order_by(table.c.id)).mappings()
+        for row in conn.execute(select(*[
+            col for col in table.c
+            if col.name not in {"decision_reason", "model_score", "score_threshold"}
+        ]).order_by(table.c.id)).mappings()
     ] for table in TABLES}
 
 

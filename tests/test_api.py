@@ -575,6 +575,10 @@ def test_routing_outage_preserves_unassigned_request(client, monkeypatch, caplog
     assert tracked["prediction"]["status"] == "human_review"
     history = client.get(f"/api/admin/complaints/{result['complaint_id']}/history").json
     assert history["model_version"] == predictor.VERSION
+    assert history["routing"]["reason"] == "model_unavailable"
+    assert history["routing"]["score"] is None
+    monitor = client.get("/api/admin/operations?insights=1").json["insights"]["routing"]
+    assert monitor["versions"][0]["unavailable"] == 1
     assert history["assignments"] == []
 
 
@@ -584,3 +588,39 @@ def test_unknown_category_review_on_both_api_versions(client):
         assert result.status_code == 200
         assert result.json["reason"] == "unknown_category"
         assert result.json["recommended_agency"] is None
+
+
+def test_admin_intake_evidence_and_filtered_monitoring(client):
+    from backend.models import Complaint, Prediction
+
+    def predict(fields):
+        return dict(status="human_review", recommended_agency=None, reason="low_confidence",
+                    model_version="fixture", model_score=0.96999, score_threshold=0.97)
+
+    client.application.extensions["predict_agency"] = predict
+    fields = {"complaint_type": "METER"}
+    base = "/api/v1/complaints"
+    result = client.post(base, json=fields).json
+    tracked = client.get(base + "/track/" + result["reference_number"]).json
+    for public in [result["prediction"], tracked["prediction"],
+                   client.post("/api/v1/predict", json=fields).json]:
+        assert "model_score" not in public and "score_threshold" not in public
+
+    login_admin(client)
+    path = f"/api/admin/complaints/{result['complaint_id']}/history"
+    assert client.get(path).json["routing"] == dict(
+        reason="low_confidence", score=0.96999, threshold=0.97, status="human_review", agency=None)
+    with client.application.app_context():
+        old = Complaint(reference_number="OLD", complaint_type="OTHER", status="resolved")
+        db.session.add(Prediction(complaint=old, prediction_status="human_review"))
+        db.session.commit()
+        old_id = old.id
+    old = client.get(f"/api/admin/complaints/{old_id}/history").json["routing"]
+    assert old["reason"] is None and old["score"] is None and old["threshold"] is None
+    url = "/api/admin/operations?insights=1"
+    assert client.get(url).json["insights"]["routing"]["review_reasons"] == {
+        "low_confidence": 1, "not_recorded": 1}
+    monitor = client.get(url + "&category=METER").json["insights"]["routing"]
+    assert monitor["versions"] == [dict(model_version="fixture", total=1, reviewed=1,
+                                        suggested=0, unavailable=0)]
+    assert monitor["review_reasons"] == {"low_confidence": 1}

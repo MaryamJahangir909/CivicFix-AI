@@ -29,8 +29,8 @@ def provision(engine, username, email, password, role="system_admin", department
         )).one()
         if tuple(target) != ("civicfix_dev", "civicfix_migrator", "public"):
             raise ValueError("Unexpected database, role or schema.")
-        if session.scalar(text("SELECT version_num FROM public.alembic_version")) not in ("d93c2ea67f10", "c841cf530ad2"):
-            raise ValueError("Expected Phase 3 migration.")
+        if session.scalar(text("SELECT version_num FROM public.alembic_version")) not in ("d93c2ea67f10", "c841cf530ad2", "e726ab01c931"):
+            raise ValueError("Expected a supported staff schema.")
         session.execute(text("LOCK TABLE public.users IN SHARE ROW EXCLUSIVE MODE"))
         unit = None
         if department is not None:
