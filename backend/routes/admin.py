@@ -149,6 +149,13 @@ def get_complaint_history(complaint_id):
         "descriptor": complaint.descriptor,
         "location_type": complaint.location_type,
         "model_version": complaint.prediction.model_version if complaint.prediction else None,
+        "routing": {
+            "reason": complaint.prediction.decision_reason,
+            "score": complaint.prediction.model_score,
+            "threshold": complaint.prediction.score_threshold,
+            "status": complaint.prediction.prediction_status,
+            "agency": complaint.prediction.recommended_agency,
+        } if complaint.prediction else None,
         "status_history": [
             {
                 "old_status": item.old_status,

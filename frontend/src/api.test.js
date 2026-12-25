@@ -15,6 +15,7 @@ test("tracking normalizes both original and longer references", async (t) => {
   }
   assert.throws(() => track("abc"), /reference/);
   assert.equal(fetch.mock.callCount(), 2);
+  assert.equal(fetch.mock.calls[0].arguments[1].cache, "no-store");
 });
 
 test("submission sends JSON once even if the connection fails", async (t) => {

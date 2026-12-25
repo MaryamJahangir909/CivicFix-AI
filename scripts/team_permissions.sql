@@ -3,7 +3,7 @@ BEGIN;
 DO $$
 BEGIN
     IF current_database() <> 'civicfix_dev' OR current_user <> 'civicfix_migrator'
-        OR NOT EXISTS (SELECT 1 FROM public.alembic_version WHERE version_num = 'c841cf530ad2')
+        OR NOT EXISTS (SELECT 1 FROM public.alembic_version WHERE version_num IN ('c841cf530ad2', 'e726ab01c931'))
     THEN
         RAISE EXCEPTION 'Expected Phase 3C development database and migration owner';
     END IF;

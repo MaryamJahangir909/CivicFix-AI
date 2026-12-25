@@ -1,3 +1,4 @@
+import { Decision } from "./Routing";
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { X, Clock3 } from "lucide-react";
@@ -91,16 +92,7 @@ export default function CaseDialog({ row, data, onClose, onSaved }) {
               .join(" · ")}
           </p>
           <p>{history.description || "No additional details."}</p>
-          <div className={s.callout}>
-            <b>Initial routing</b> ·{" "}
-            {row.prediction_status === "human_review"
-              ? "Flagged for human review"
-              : row.recommended_agency || "No recommendation"}
-            <small>
-              {history.model_version} · Historical NYC 311 patterns. Staff
-              decide the assignment.
-            </small>
-          </div>
+          <Decision history={history} />
           <h3>Department routing</h3>
           <p>
             Current assignment · {row.department || row.agency || "Unassigned"}{" "}

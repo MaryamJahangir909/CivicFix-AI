@@ -30,6 +30,12 @@ def validated_fields(data):
     return fields
 
 
+def public_prediction(result):
+    return {key: result[key] for key in (
+        "status", "recommended_agency", "reason", "message", "model_version"
+    ) if key in result}
+
+
 def submit(fields, predict):
     result = predict(fields)
     reference = f"CF-{datetime.now(timezone.utc):%Y%m%d}-{secrets.token_hex(9).upper()}"
@@ -38,10 +44,12 @@ def submit(fields, predict):
     db.session.flush()
     db.session.add(Prediction(
         complaint_id=case.id, recommended_agency=result["recommended_agency"],
-        prediction_status=result["status"], model_version="civicfix_model_v1"
+        prediction_status=result["status"], model_version=result["model_version"],
+        decision_reason=result.get("reason"), model_score=result.get("model_score"),
+        score_threshold=result.get("score_threshold"),
     ))
     response = dict(message="Complaint submitted successfully.", complaint_id=case.id,
-                    reference_number=reference, status=case.status, prediction=result)
+                    reference_number=reference, status=case.status, prediction=public_prediction(result))
     db.session.commit()
     return response
 

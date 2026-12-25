@@ -3,7 +3,7 @@ from flask import Blueprint, current_app, jsonify, request
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from backend.models import db
-from backend.services.citizens import public_record, submit, validated_fields
+from backend.services.citizens import public_prediction, public_record, submit, validated_fields
 
 citizens = Blueprint("citizens", __name__)
 
@@ -32,7 +32,7 @@ def intake():
     try:
         predict = current_app.extensions["predict_agency"]
         if request.path.endswith("/predict"):
-            return jsonify(predict(fields))
+            return jsonify(public_prediction(predict(fields)))
         return jsonify(submit(fields, predict)), 201
     except Exception as exc:
         db.session.rollback()

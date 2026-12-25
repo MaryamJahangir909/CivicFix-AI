@@ -54,6 +54,9 @@ class Prediction(db.Model):
     recommended_agency = db.Column(db.String(50))
     prediction_status = db.Column(db.String(30), nullable=False)
     model_version = db.Column(db.String(50))
+    decision_reason = db.Column(db.String(40))
+    model_score = db.Column(db.Float, db.CheckConstraint("model_score BETWEEN 0 AND 1"))
+    score_threshold = db.Column(db.Float, db.CheckConstraint("score_threshold BETWEEN 0 AND 1"))
     created_at = db.Column(db.DateTime(timezone=True), default=utc_now)
 
     complaint = db.relationship(
